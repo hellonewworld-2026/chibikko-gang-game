@@ -1,0 +1,324 @@
+/**
+ * サウンド管理モジュール（Web Audio API）
+ * 外部の音声ファイルを使わずに、マリオ風アクション効果音とステージ／ボス／無敵スターBGMを生成します。
+ */
+class SoundManager {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    this.bgmTimer = null;
+    this.bgmMode = null;
+    this.bgmStep = 0;
+    // ボス専用MP3テーマ曲用オーディオオブジェクト
+    this.bossAudio = null;
+    this.bossAudioFailed = false;
+  }
+
+  ensureBossAudio() {
+    if (!this.bossAudio && !this.bossAudioFailed) {
+      const audio = new Audio("assets/boss-theme.mp3");
+      audio.loop = true;
+      audio.volume = 0.55;
+      audio.preload = "auto";
+      audio.addEventListener("error", () => {
+        this.bossAudioFailed = true;
+      });
+      this.bossAudio = audio;
+    }
+    return this.bossAudio;
+  }
+
+  // 新規ボス戦開始時に曲の再生位置を先頭へ戻す
+  resetBossBgm() {
+    if (this.bossAudio) {
+      this.bossAudio.pause();
+      try {
+        this.bossAudio.currentTime = 0;
+      } catch (_) {}
+    }
+  }
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.muted) {
+      this.stopBgm(false);
+    } else if (this.bgmMode) {
+      this.startBgm(this.bgmMode);
+    }
+    return this.muted;
+  }
+
+  playTone(freqStart, freqEnd, duration, type = "square", volume = 0.11, delay = 0) {
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, now);
+    if (freqEnd !== freqStart) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+    }
+
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  playNoise(duration, volume = 0.14, filterFreq = 1200, delay = 0) {
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime + delay;
+    const sampleCount = Math.floor(this.ctx.sampleRate * duration);
+    const buffer = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < sampleCount; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(filterFreq, now);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    src.start(now);
+    src.stop(now + duration + 0.02);
+  }
+
+  // --- 基本アクション効果音 ---
+  playJump() {
+    this.playTone(260, 580, 0.12, "square", 0.09);
+  }
+
+  playDoubleJump() {
+    this.playTone(440, 920, 0.13, "triangle", 0.12);
+  }
+
+  playSpring() {
+    this.playTone(220, 980, 0.22, "triangle", 0.14);
+  }
+
+  playStomp() {
+    this.playTone(320, 680, 0.09, "triangle", 0.13);
+    this.playNoise(0.06, 0.1, 1400);
+  }
+
+  playCoin() {
+    this.playTone(988, 988, 0.06, "square", 0.08, 0);
+    this.playTone(1319, 1319, 0.16, "square", 0.08, 0.055);
+  }
+
+  playBlockBump() {
+    this.playTone(180, 110, 0.09, "square", 0.11);
+  }
+
+  playPowerup() {
+    const notes = [523, 659, 784, 1046, 1319];
+    notes.forEach((n, i) => this.playTone(n, n, 0.09, "triangle", 0.12, i * 0.055));
+  }
+
+  playCheckpoint() {
+    this.playTone(587, 587, 0.1, "triangle", 0.12, 0);
+    this.playTone(880, 880, 0.22, "triangle", 0.13, 0.09);
+  }
+
+  playStageClear() {
+    const notes = [523, 659, 784, 659, 784, 1046];
+    notes.forEach((n, i) => this.playTone(n, n, 0.14, "square", 0.1, i * 0.1));
+  }
+
+  playBridgeCollapse() {
+    this.playNoise(0.65, 0.22, 600);
+    this.playTone(240, 55, 0.6, "sawtooth", 0.14);
+  }
+
+  playShoot() {
+    this.playTone(920, 320, 0.08, "square", 0.07);
+  }
+
+  playDash() {
+    this.playNoise(0.11, 0.12, 2400);
+    this.playTone(540, 220, 0.1, "sawtooth", 0.06);
+  }
+
+  playHit() {
+    this.playTone(220, 110, 0.07, "sawtooth", 0.09);
+  }
+
+  playShieldClang() {
+    this.playTone(1200, 820, 0.09, "triangle", 0.12);
+  }
+
+  playEnemyDefeat() {
+    this.playNoise(0.18, 0.15, 950);
+    this.playTone(300, 90, 0.18, "square", 0.1);
+  }
+
+  playPlayerDamage() {
+    this.playNoise(0.22, 0.18, 700);
+    this.playTone(190, 65, 0.24, "sawtooth", 0.14);
+  }
+
+  playHeal() {
+    this.playTone(523, 659, 0.1, "triangle", 0.12, 0);
+    this.playTone(659, 1046, 0.16, "triangle", 0.12, 0.09);
+  }
+
+  playBossShot() {
+    this.playNoise(0.09, 0.14, 1500);
+    this.playTone(180, 70, 0.09, "sawtooth", 0.11);
+  }
+
+  playBossDash() {
+    this.playTone(150, 420, 0.2, "sawtooth", 0.12);
+    this.playNoise(0.18, 0.11, 1800, 0.05);
+  }
+
+  playWarning() {
+    for (let i = 0; i < 3; i++) {
+      this.playTone(620, 440, 0.18, "sawtooth", 0.12, i * 0.28);
+    }
+  }
+
+  playBossAngry() {
+    this.playTone(140, 520, 0.35, "sawtooth", 0.14, 0);
+    this.playTone(520, 210, 0.25, "square", 0.12, 0.32);
+    this.playNoise(0.35, 0.15, 1100, 0.08);
+  }
+
+  playVictory() {
+    const notes = [523, 659, 784, 1046, 784, 1046, 1319];
+    notes.forEach((n, idx) => {
+      this.playTone(n, n, 0.16, "triangle", 0.14, idx * 0.11);
+    });
+  }
+
+  playGameOver() {
+    const notes = [392, 349, 311, 261];
+    notes.forEach((n, idx) => {
+      this.playTone(n, n * 0.96, 0.24, "sawtooth", 0.1, idx * 0.22);
+    });
+  }
+
+  // --- BGM（ステージ1/2・要塞・ボス戦MP3・無敵スター） ---
+  startBgm(mode) {
+    this.bgmMode = mode;
+    if (this.muted) return;
+    this.init();
+    this.stopBgm(false);
+
+    // ボス戦は専用のロックテーマ曲（assets/boss-theme.mp3）をループ再生！
+    if (mode === "boss" && !this.bossAudioFailed) {
+      const audio = this.ensureBossAudio();
+      if (audio) {
+        audio.muted = this.muted;
+        const p = audio.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {
+            // 再生できなかった場合は安全に電子音ボスBGMへフォールバック
+            this.startSynthBgm("boss");
+          });
+        }
+        return;
+      }
+    }
+
+    this.startSynthBgm(mode);
+  }
+
+  startSynthBgm(mode) {
+    const tracks = {
+      stage: {
+        tempo: 175,
+        wave: "square",
+        melody: [330, 0, 392, 440, 523, 0, 440, 392, 349, 0, 392, 440, 392, 330, 294, 0],
+        bass: [131, 131, 165, 165, 175, 175, 165, 165, 147, 147, 175, 175, 196, 196, 147, 196],
+      },
+      castle: {
+        tempo: 165,
+        wave: "sawtooth",
+        melody: [220, 233, 220, 196, 220, 262, 247, 220, 196, 208, 196, 175, 196, 220, 208, 196],
+        bass: [110, 110, 117, 110, 110, 131, 123, 110, 98, 98, 104, 98, 98, 110, 104, 98],
+      },
+      boss: {
+        tempo: 140,
+        wave: "sawtooth",
+        melody: [220, 262, 294, 330, 311, 294, 262, 247, 220, 330, 392, 440, 415, 392, 330, 294],
+        bass: [110, 110, 110, 131, 110, 110, 147, 131, 110, 110, 165, 165, 147, 131, 123, 110],
+      },
+      star: {
+        tempo: 112,
+        wave: "square",
+        melody: [523, 523, 523, 659, 523, 659, 784, 659, 587, 587, 587, 740, 587, 740, 880, 740],
+        bass: [262, 330, 392, 330, 262, 330, 392, 330, 294, 370, 440, 370, 294, 370, 440, 370],
+      },
+    };
+
+    const tr = tracks[mode] || tracks.stage;
+    this.bgmStep = 0;
+    this.bgmTimer = window.setInterval(() => {
+      if (this.muted || !this.ctx) return;
+      const idx = this.bgmStep % tr.melody.length;
+      const m = tr.melody[idx];
+      const b = tr.bass[idx];
+      if (m > 0) {
+        this.playTone(m, m, (tr.tempo / 1000) * 0.72, tr.wave, 0.04);
+      }
+      if (b > 0) {
+        this.playTone(b, b, (tr.tempo / 1000) * 0.78, "triangle", 0.05);
+      }
+      this.bgmStep++;
+    }, tr.tempo);
+  }
+
+  stopBgm(clearMode = true) {
+    if (this.bgmTimer) {
+      window.clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+    if (this.bossAudio) {
+      this.bossAudio.pause();
+      if (clearMode) {
+        try {
+          this.bossAudio.currentTime = 0;
+        } catch (_) {}
+      }
+    }
+    if (clearMode) {
+      this.bgmMode = null;
+    }
+  }
+}
+
+window.soundManager = new SoundManager();
