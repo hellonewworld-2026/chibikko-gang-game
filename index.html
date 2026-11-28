@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>VS ちびっこギャング！ - マリオ風2D横スクロールアクション</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 上部ヘッダー -->
+    <header class="game-header">
+      <div class="title-group">
+        <span class="badge">ACTION</span>
+        <h1>VS ちびっこギャング！</h1>
+        <span id="render-mode-badge" class="mode-pill" title="Blender 3D素材の読み込み状態">🎨 標準</span>
+      </div>
+      <div class="header-actions">
+        <button id="btn-control-mode" class="icon-btn accent-toggle" type="button" title="タッチパッドの配置（両手／片手コンパクト）を切り替え">
+          🎮 両手パッド
+        </button>
+        <button id="btn-mute" class="icon-btn" type="button" title="音のオン・オフを切り替え">
+          🔊 ON
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" title="一時停止（Pキー）">
+          ⏸
+        </button>
+      </div>
+    </header>
+
+    <!-- ゲーム本体のキャンバス領域 -->
+    <main class="stage-frame" id="stage-frame">
+      <canvas id="game-canvas" width="960" height="540" aria-label="VS ちびっこギャング ゲーム画面"></canvas>
+
+      <!-- スマホ用タッチ操作オーバーレイ（自動前進なし・完全マニュアル操作） -->
+      <div id="touch-controls" class="touch-controls mode-dual hidden">
+        <!-- 両手パッド時：左側の移動パッド -->
+        <div id="pad-move" class="touch-cluster left-cluster">
+          <button id="touch-left" class="touch-btn round-btn" type="button" aria-label="左移動">◀</button>
+          <button id="touch-right" class="touch-btn round-btn" type="button" aria-label="右移動">▶</button>
+        </div>
+
+        <!-- 右側アクションボタン群（片手コンパクト時は◀▶も右側に集約） -->
+        <div id="pad-action" class="touch-cluster right-cluster">
+          <button id="touch-hand-swap" class="touch-btn mini-btn compact-only" type="button" title="片手パッドを左右入れ替え">⇄配置</button>
+          <div class="compact-move compact-only">
+            <button id="touch-left-compact" class="touch-btn round-btn sub-btn" type="button" aria-label="左移動">◀</button>
+            <button id="touch-right-compact" class="touch-btn round-btn sub-btn" type="button" aria-label="右移動">▶</button>
+          </div>
+          <button id="touch-dash" class="touch-btn round-btn dash-btn" type="button" aria-label="無敵ダッシュ">⚡</button>
+          <button id="touch-shoot" class="touch-btn round-btn shoot-btn" type="button" aria-label="光線ショット">🔫</button>
+          <button id="touch-jump" class="touch-btn round-btn jump-btn" type="button" aria-label="ジャンプ">⬆</button>
+        </div>
+      </div>
+
+      <!-- タイトル画面オーバーレイ -->
+      <div id="overlay-title" class="overlay visible">
+        <div class="overlay-card title-card">
+          <div class="title-visual">
+            <img src="assets/chibikko-gang.png" alt="大ボス：ちびっこギャング" class="boss-preview" />
+            <div class="title-text-col">
+              <p class="eyebrow">全3ロングステージ・フル3D＆完全マニュアル操作！</p>
+              <h2>VS ちびっこギャング！</h2>
+              <p class="lead">
+                崩れる足場・電流トラップ・回転ファイアバーを突破し、要塞最奥の<strong>「ちびっこギャング」</strong>を倒せ！
+              </p>
+
+              <!-- 難易度選択（EASY / NORMAL / HARD） -->
+              <div class="selector-row">
+                <span class="selector-label">難易度</span>
+                <div class="segmented" id="difficulty-selector">
+                  <button class="seg-btn easy" data-diff="easy" type="button">🟢 EASY</button>
+                  <button class="seg-btn normal active" data-diff="normal" type="button">🟡 NORMAL</button>
+                  <button class="seg-btn hard" data-diff="hard" type="button">🔴 HARD</button>
+                </div>
+              </div>
+
+              <!-- タッチパッド配置選択（自動前進は廃止しどちらも自由操作） -->
+              <div class="selector-row">
+                <span class="selector-label">パッド</span>
+                <div class="segmented" id="control-selector">
+                  <button class="seg-btn active" data-ctrl="dual" type="button">🎮 標準（両手/PC）</button>
+                  <button class="seg-btn" data-ctrl="compact" type="button">👍 片手コンパクト（自動前進なし）</button>
+                </div>
+              </div>
+
+              <!-- スタート＆ステージ選択ボタン -->
+              <div class="btn-row start-row">
+                <button id="btn-start-story" class="primary-btn" type="button">▶ STAGE 1 から冒険</button>
+                <button id="btn-stage-2" class="ghost-btn" type="button">STAGE 2 屋上</button>
+                <button id="btn-stage-3" class="ghost-btn" type="button">STAGE 3 要塞</button>
+                <button id="btn-start-boss" class="secondary-btn" type="button">🔥 いきなりボス戦</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ステージクリア中間オーバーレイ -->
+      <div id="overlay-stageclear" class="overlay">
+        <div class="overlay-card compact-card clear-card">
+          <p class="eyebrow gold">STAGE CLEAR!</p>
+          <h2 id="stageclear-title">🏁 STAGE 1 クリア！</h2>
+          <p id="stageclear-msg" class="result-msg">ゴールポール達成！次のステージへ進もう！</p>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">SCORE</span>
+              <span id="stageclear-score" class="stat-value">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">COINS</span>
+              <span id="stageclear-coins" class="stat-value gold-text">0</span>
+            </div>
+          </div>
+          <div class="btn-row center">
+            <button id="btn-next-stage" class="primary-btn" type="button">▶ 次のステージへ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ポーズ画面オーバーレイ -->
+      <div id="overlay-pause" class="overlay">
+        <div class="overlay-card compact-card">
+          <h2>⏸ PAUSE</h2>
+          <p>ゲームを一時停止しています。</p>
+          <div class="btn-row center">
+            <button id="btn-resume" class="primary-btn" type="button">▶ 再開する</button>
+            <button id="btn-restart-stage" class="ghost-btn" type="button">↻ ステージやり直し</button>
+            <button id="btn-back-title-pause" class="secondary-btn" type="button">タイトルへ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ゲームオーバー画面オーバーレイ -->
+      <div id="overlay-gameover" class="overlay">
+        <div class="overlay-card compact-card danger-card">
+          <p class="eyebrow danger">MISSION FAILED</p>
+          <h2>GAME OVER</h2>
+          <p id="gameover-reason" class="result-msg">ちびっこギャングの猛攻にやられてしまった…</p>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">STAGE / MODE</span>
+              <span id="gameover-meta" class="stat-value small-val">ST1 / NORMAL</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">SCORE</span>
+              <span id="gameover-score" class="stat-value">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">COINS</span>
+              <span id="gameover-coins" class="stat-value gold-text">0</span>
+            </div>
+          </div>
+          <div class="btn-row center">
+            <button id="btn-retry-cp" class="primary-btn" type="button">🚩 チェックポイントから再挑戦</button>
+            <button id="btn-retry-boss" class="secondary-btn" type="button">🔥 ボス戦へ</button>
+            <button id="btn-back-title-over" class="ghost-btn" type="button">タイトルへ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 全クリア画面オーバーレイ -->
+      <div id="overlay-clear" class="overlay">
+        <div class="overlay-card compact-card clear-card">
+          <p class="eyebrow gold">ALL STAGES COMPLETE!</p>
+          <h2>🎉 ちびっこギャング完全撃破！</h2>
+          <p id="clear-msg" class="result-msg">ネオン街に平和が戻った！伝説のヒーロー誕生！</p>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">DIFFICULTY</span>
+              <span id="clear-diff" class="stat-value small-val">NORMAL</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">FINAL SCORE</span>
+              <span id="clear-score" class="stat-value">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">TIME</span>
+              <span id="clear-time" class="stat-value">00:00</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">RANK</span>
+              <span id="clear-rank" class="stat-value gold-text">S</span>
+            </div>
+          </div>
+          <div class="btn-row center">
+            <button id="btn-play-again" class="primary-btn" type="button">▶ STAGE 1 からもう一回</button>
+            <button id="btn-back-title-clear" class="secondary-btn" type="button">タイトルへ戻る</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- PC向け操作ガイドバー -->
+    <footer class="controls-bar">
+      <div class="control-item">
+        <kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd>
+        <span>左右移動</span>
+      </div>
+      <div class="control-item">
+        <kbd>Space</kbd> / <kbd>↑</kbd> / <kbd>W</kbd>
+        <span>2段ジャンプ＆踏みつけ</span>
+      </div>
+      <div class="control-item">
+        <kbd>Z</kbd> / <kbd>J</kbd> / <kbd>Enter</kbd>
+        <span>光線ショット</span>
+      </div>
+      <div class="control-item">
+        <kbd>Shift</kbd> / <kbd>X</kbd> / <kbd>K</kbd>
+        <span>無敵ダッシュ</span>
+      </div>
+      <div class="control-item">
+        <kbd>P</kbd>
+        <span>ポーズ</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="src/sound.js"></script>
+  <script src="src/stages.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>
