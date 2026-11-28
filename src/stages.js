@@ -1,6 +1,7 @@
 /**
- * ステージデータ ＆ 難易度バランス定義モジュール（ロングステージ＆新ギミック版）
- * 全3ステージ（各7,400〜7,800px）＋ 4方向ソリッド階段・落ちる足場・周期電流トラップ・回転ファイアバー・中間旗×2
+ * ステージデータ・ボス衣装プロファイル・難易度定義モジュール（v2.0）
+ * 全3ロングステージ（各ステージ終盤に衣装＆武器違いのちびっこギャング登場＋隠しメダル各3枚＋武器ブロック）
+ * ＆ ボスラッシュ専用アリーナを定義します。
  */
 (() => {
   "use strict";
@@ -58,6 +59,60 @@
     },
   };
 
+  // =========================================================
+  // ボス衣装＆武器プロファイル（すべて「ちびっこギャング」本人！）
+  // =========================================================
+  const BOSS_PROFILES = {
+    street: {
+      id: "street",
+      name: "ちびっこギャング（ストリート）",
+      enragedName: "🔥 ちびっこギャング（激昂ショットガン）",
+      outfitLabel: "レザー＆ショットガン",
+      spriteKey: "bossStreet",
+      enragedSpriteKey: "bossStreet",
+      hpMul: 0.58,
+      bgm: "midboss",
+      hasBridgeSwitch: false,
+      auraColor: "rgba(255, 130, 56, 0.55)",
+      introSpeech: "路地裏は俺のシマだ！ショットガンをくらえ！！",
+      angrySpeech: "チッ、やりやがる！散弾ブチかますぜ！！",
+      defeatSpeech: "くそっ…屋上で待ってろよぉ！！",
+      warningSub: "ストリート衣装「ちびっこギャング」乱入！！",
+    },
+    rooftop: {
+      id: "rooftop",
+      name: "ちびっこギャング（屋上マフィア）",
+      enragedName: "🔥 ちびっこギャング（爆撃バズーカ）",
+      outfitLabel: "黄金コート＆バズーカ",
+      spriteKey: "bossRooftop",
+      enragedSpriteKey: "bossRooftop",
+      hpMul: 0.76,
+      bgm: "midboss",
+      hasBridgeSwitch: false,
+      auraColor: "rgba(255, 212, 71, 0.55)",
+      introSpeech: "高層ビルの空からバズーカで吹っ飛ばしてやるぜ！！",
+      angrySpeech: "ミサイル＆爆撃フルスロットルだぁ！！",
+      defeatSpeech: "ぐわっ…要塞で決着つけてやる！！",
+      warningSub: "黄金コート＆バズーカ「ちびっこギャング」登場！！",
+    },
+    emperor: {
+      id: "emperor",
+      name: "ちびっこギャング（黒スーツ）",
+      enragedName: "👑 皇帝ちびっこギャング（重装甲ガトリング）",
+      outfitLabel: "黒スーツ → 皇帝アーマー",
+      spriteKey: "bossSuit",
+      enragedSpriteKey: "bossEmperor",
+      hpMul: 1.0,
+      bgm: "boss",
+      hasBridgeSwitch: true,
+      auraColor: "rgba(255, 42, 95, 0.62)",
+      introSpeech: "道を開けろ！局長のお通りだ！！",
+      angrySpeech: "いい加減にしろォォ！！皇帝アーマー装着だ！！",
+      defeatSpeech: "おぼえてろよぉぉぉ〜！！",
+      warningSub: "大ボス「ちびっこギャング」最終決戦！！",
+    },
+  };
+
   // --- 配置ヘルパー ---
   function coinRow(startX, y, count, spacing = 36) {
     const arr = [];
@@ -101,23 +156,36 @@
   const mkFire = (x, phase = 0) => ({ kind: "fire", x, y: GROUND_Y + 45, phase });
 
   // =========================================================
-  // 全3ロングステージ定義（各 7,400〜7,800px）
+  // 全3ロングステージ定義 ＋ ボスラッシュ専用アリーナ
   // =========================================================
   function buildStageData(stageNum) {
     // -------------------------------------------------------
-    // STAGE 1: ネオン路地裏（全長 7,400px・中間旗×2・ゴールポール）
+    // STAGE 1: ネオン路地裏（全長 8,160px・中ボス：ストリート衣装・ゴールポール）
     // -------------------------------------------------------
     if (stageNum === 1) {
+      const midArenaStartX = 6160;
       return {
         id: 1,
         name: "STAGE 1：ネオン路地裏",
         shortName: "ST1 路地裏",
         theme: "city",
         bgm: "stage",
-        worldWidth: 7400,
+        worldWidth: 8160,
         checkpoints: [2480, 4920],
-        goalX: 7060,
-        bossArena: null,
+        goalX: 7820,
+        bossArena: {
+          startX: midArenaStartX,
+          bridgeStartX: midArenaStartX + 32,
+          bridgeEndX: midArenaStartX + 928,
+          switchX: null,
+          profileId: "street",
+          isMidBoss: true,
+        },
+        medals: [
+          { index: 0, x: 1095, y: 158 },
+          { index: 1, x: 3530, y: 215 },
+          { index: 2, x: 5485, y: 120 },
+        ],
         pits: [
           { x1: 1220, x2: 1370 },
           { x1: 2140, x2: 2320 },
@@ -129,8 +197,8 @@
           // 序盤アスレチック＆高空ルート
           { x: 540, y: 370, w: 140, h: 22, type: "steel" },
           { x: 780, y: 295, w: 150, h: 22, type: "crate" },
-          { x: 1020, y: 225, w: 150, h: 22, type: "steel" }, // 高空ボーナスルート
-          // 階段登り＆降り（ソリッド衝突で一段ずつジャンプ！）
+          { x: 1020, y: 225, w: 150, h: 22, type: "steel" },
+          // 階段登り＆降り
           ...makeStairs(1520, 3, 56, 42, 1),
           ...makeStairs(1740, 3, 56, 42, -1),
           // 動く上下リフト（穴の上）
@@ -141,39 +209,39 @@
           { x: 3480, y: 350, w: 130, h: 22, type: "steel", moveX: 55, speed: 1.6 },
           { x: 3880, y: 355, w: 145, h: 22, type: "steel" },
           { x: 4120, y: 275, w: 155, h: 22, type: "crate" },
-          // 終盤：連続足場＆階段
+          // 終盤：連続足場
           { x: 5180, y: 360, w: 145, h: 22, type: "steel" },
           { x: 5420, y: 285, w: 150, h: 22, type: "steel" },
-          { x: 6220, y: 355, w: 150, h: 22, type: "crate" },
+          // ST1 中ボスアリーナ用空中足場（2つ）
+          { x: midArenaStartX + 160, y: 344, w: 140, h: 22, type: "steel" },
+          { x: midArenaStartX + 610, y: 344, w: 140, h: 22, type: "steel" },
           // ゴール前の名物・大階段（4段）
-          ...makeStairs(6640, 4, 58, 44, 1),
+          ...makeStairs(7400, 4, 58, 44, 1),
         ],
-        // 🆕 落ちる足場（乗ると震えて0.65秒後に落下→復活）
         fallingPlatforms: [
           { x: 1235, y: 366, w: 118, h: 22 },
           { x: 4585, y: 362, w: 122, h: 22 },
           { x: 5810, y: 360, w: 105, h: 22 },
           { x: 5935, y: 325, w: 105, h: 22 },
         ],
-        // 🆕 周期電流トラップ（一定リズムで放電）
         electrics: [
           { x: 2660, y: GROUND_Y - 16, w: 104, h: 16, period: 3.2, phase: 0.0 },
           { x: 4320, y: GROUND_Y - 16, w: 112, h: 16, period: 3.0, phase: 1.2 },
-          { x: 6380, y: GROUND_Y - 16, w: 110, h: 16, period: 2.8, phase: 0.6 },
         ],
         firebars: [],
         blocks: [
           { x: 320, y: 336, kind: "question", reward: "coin" },
           { x: 360, y: 336, kind: "brick", reward: "coin" },
-          { x: 400, y: 336, kind: "question", reward: "coin" },
-          { x: 1075, y: 118, kind: "question", reward: "star" }, // 高空ご褒美スター！
+          { x: 400, y: 336, kind: "question", reward: "weapon_spread" }, // 🔱 3WAY武器解放！
+          { x: 1075, y: 118, kind: "question", reward: "star" },
           { x: 1970, y: 336, kind: "question", reward: "heart" },
           { x: 2900, y: 245, kind: "question", reward: "coin" },
           { x: 3115, y: 175, kind: "question", reward: "star" },
           { x: 3930, y: 240, kind: "question", reward: "heart" },
+          { x: 4180, y: 168, kind: "question", reward: "weapon_laser" }, // ⚡ 貫通レーザー解放！
           { x: 5020, y: 336, kind: "question", reward: "heart" },
           { x: 5470, y: 172, kind: "question", reward: "star" },
-          { x: 6275, y: 240, kind: "question", reward: "coin" },
+          { x: 6085, y: 336, kind: "question", reward: "heart" }, // ボス直前回復
         ],
         springs: [
           { x: 1145, y: GROUND_Y - 22 },
@@ -192,7 +260,7 @@
           ...coinArc(4550, 300, 5, 200, 74),
           ...coinRow(5435, 240, 4),
           ...coinArc(5790, 280, 6, 250, 80),
-          ...coinArc(6840, 250, 5, 170, 65),
+          ...coinArc(7600, 250, 5, 170, 65),
         ],
         enemies: [
           mkGrunt(640, 500, 920),
@@ -205,26 +273,37 @@
           mkGrunt(4160, 3700, 4280),
           mkShield(5280, 5080, 5660),
           mkDrone(5540, 195),
-          mkBomber(6260, 355 - 48),
-          mkGrunt(6540, 6490, 6620),
         ],
       };
     }
 
     // -------------------------------------------------------
-    // STAGE 2: 高層ビル屋上（全長 7,800px・中間旗×2・ゴールポール）
+    // STAGE 2: 高層ビル屋上（全長 8,620px・中ボス：黄金コート＆バズーカ・ゴールポール）
     // -------------------------------------------------------
     if (stageNum === 2) {
+      const midArenaStartX = 6920;
       return {
         id: 2,
         name: "STAGE 2：高層ビル屋上",
         shortName: "ST2 屋上",
         theme: "rooftop",
-        bgm: "stage",
-        worldWidth: 7800,
+        bgm: "rooftop",
+        worldWidth: 8620,
         checkpoints: [2660, 5240],
-        goalX: 7460,
-        bossArena: null,
+        goalX: 8280,
+        bossArena: {
+          startX: midArenaStartX,
+          bridgeStartX: midArenaStartX + 32,
+          bridgeEndX: midArenaStartX + 928,
+          switchX: null,
+          profileId: "rooftop",
+          isMidBoss: true,
+        },
+        medals: [
+          { index: 0, x: 1450, y: 192 },
+          { index: 1, x: 3710, y: 125 },
+          { index: 2, x: 5740, y: 105 },
+        ],
         pits: [
           { x1: 680, x2: 860 },
           { x1: 1320, x2: 1580 },
@@ -233,7 +312,7 @@
           { x1: 4060, x2: 4320 },
           { x1: 4820, x2: 5060 },
           { x1: 5860, x2: 6220 },
-          { x1: 6680, x2: 6880 },
+          { x1: 6680, x2: 6860 },
         ],
         platforms: [
           { x: 420, y: 362, w: 140, h: 22, type: "steel" },
@@ -248,12 +327,16 @@
           { x: 3640, y: 295, w: 155, h: 22, type: "crate" },
           { x: 4120, y: 350, w: 130, h: 22, type: "steel", moveY: 52, speed: 2.1 },
           { x: 4520, y: 310, w: 150, h: 22, type: "steel" },
-          // 終盤：高空アスレチック＆大階段
+          // 終盤：高空アスレチック
           { x: 5480, y: 350, w: 150, h: 22, type: "steel" },
           { x: 5680, y: 270, w: 150, h: 22, type: "crate" },
           { x: 6060, y: 335, w: 120, h: 22, type: "steel", moveY: 55, speed: 2.2 },
           { x: 6380, y: 330, w: 160, h: 22, type: "steel" },
-          ...makeStairs(7040, 4, 58, 44, 1),
+          // ST2 屋上ボスアリーナ用足場
+          { x: midArenaStartX + 150, y: 338, w: 145, h: 22, type: "crate" },
+          { x: midArenaStartX + 615, y: 338, w: 145, h: 22, type: "crate" },
+          // ゴール前大階段
+          ...makeStairs(7860, 4, 58, 44, 1),
         ],
         fallingPlatforms: [
           { x: 1335, y: 360, w: 105, h: 22 },
@@ -261,7 +344,7 @@
           { x: 3330, y: 320, w: 105, h: 22 },
           { x: 4860, y: 356, w: 115, h: 22 },
           { x: 5895, y: 355, w: 110, h: 22 },
-          { x: 6725, y: 356, w: 115, h: 22 },
+          { x: 6715, y: 356, w: 110, h: 22 },
         ],
         electrics: [
           { x: 1040, y: GROUND_Y - 16, w: 110, h: 16, period: 3.0, phase: 0.0 },
@@ -271,15 +354,16 @@
         ],
         firebars: [],
         blocks: [
-          { x: 260, y: 336, kind: "question", reward: "coin" },
+          { x: 260, y: 336, kind: "question", reward: "weapon_spread" },
           { x: 300, y: 336, kind: "question", reward: "coin" },
           { x: 1070, y: 205, kind: "question", reward: "heart" },
           { x: 1960, y: 336, kind: "question", reward: "star" },
-          { x: 2930, y: 228, kind: "question", reward: "heart" },
+          { x: 2930, y: 228, kind: "question", reward: "weapon_laser" },
           { x: 3695, y: 182, kind: "question", reward: "star" },
           { x: 4570, y: 198, kind: "question", reward: "heart" },
           { x: 5730, y: 158, kind: "question", reward: "star" },
           { x: 6435, y: 215, kind: "question", reward: "heart" },
+          { x: 6875, y: 336, kind: "question", reward: "heart" },
         ],
         springs: [
           { x: 615, y: GROUND_Y - 22 },
@@ -298,6 +382,7 @@
           ...coinRow(5695, 225, 4),
           ...coinArc(5880, 280, 6, 310, 85),
           ...coinArc(6690, 295, 5, 190, 72),
+          ...coinArc(8040, 250, 5, 180, 65),
         ],
         enemies: [
           mkGrunt(500, 350, 600),
@@ -314,123 +399,169 @@
           mkShield(5540, 5460, 5780),
           mkDrone(6040, 185),
           mkBomber(6415, 330 - 48),
-          mkGrunt(6950, 6900, 7020),
         ],
       };
     }
 
     // -------------------------------------------------------
-    // STAGE 3: ちびっこギャング要塞（クッパ城・全長 7,460px・回転ファイアバー＆溶岩つり橋）
+    // STAGE 3: ちびっこギャング要塞（最終決戦：黒スーツ → 皇帝アーマー変身＆溶岩つり橋）
     // -------------------------------------------------------
-    const arenaStartX = 6500;
+    if (stageNum === 3) {
+      const arenaStartX = 6500;
+      return {
+        id: 3,
+        name: "STAGE 3：ちびっこギャング要塞",
+        shortName: "ST3 要塞城",
+        theme: "castle",
+        bgm: "castle",
+        worldWidth: arenaStartX + 960,
+        checkpoints: [2260, 4560],
+        goalX: null,
+        bossArena: {
+          startX: arenaStartX,
+          bridgeStartX: arenaStartX + 130,
+          bridgeEndX: arenaStartX + 760,
+          switchX: arenaStartX + 820,
+          profileId: "emperor",
+          isMidBoss: false,
+        },
+        medals: [
+          { index: 0, x: 1095, y: 138 },
+          { index: 1, x: 3675, y: 185 },
+          { index: 2, x: 5915, y: 195 },
+        ],
+        pits: [
+          { x1: 680, x2: 860 },
+          { x1: 1460, x2: 1680 },
+          { x1: 2560, x2: 2820 },
+          { x1: 3560, x2: 3820 },
+          { x1: 4860, x2: 5140 },
+          { x1: 5720, x2: 5980 },
+          { x1: arenaStartX + 130, x2: arenaStartX + 760, isBridgePit: true },
+        ],
+        platforms: [
+          { x: 440, y: 358, w: 140, h: 22, type: "arena" },
+          { x: 1020, y: 325, w: 150, h: 22, type: "arena" },
+          { x: 1500, y: 352, w: 125, h: 22, type: "arena", moveY: 48, speed: 2.0 },
+          ...makeStairs(1820, 3, 56, 42, 1),
+          { x: 2620, y: 350, w: 125, h: 22, type: "arena", moveX: 60, speed: 2.0 },
+          { x: 3060, y: 315, w: 155, h: 22, type: "arena" },
+          { x: 3620, y: 345, w: 125, h: 22, type: "arena", moveY: 54, speed: 2.1 },
+          { x: 4060, y: 305, w: 160, h: 22, type: "arena" },
+          { x: 4920, y: 345, w: 125, h: 22, type: "arena", moveX: 65, speed: 2.1 },
+          { x: 5340, y: 310, w: 155, h: 22, type: "arena" },
+          ...makeStairs(6080, 3, 56, 42, 1),
+          // クッパ城ボスアリーナの空中足場（2つ）
+          { x: arenaStartX + 165, y: 344, w: 135, h: 22, type: "arena" },
+          { x: arenaStartX + 590, y: 344, w: 135, h: 22, type: "arena" },
+        ],
+        fallingPlatforms: [
+          { x: 715, y: 360, w: 110, h: 22 },
+          { x: 2710, y: 330, w: 100, h: 22 },
+          { x: 5755, y: 355, w: 105, h: 22 },
+          { x: 5875, y: 320, w: 105, h: 22 },
+        ],
+        electrics: [
+          { x: 1220, y: GROUND_Y - 16, w: 112, h: 16, period: 2.8, phase: 0.0 },
+          { x: 3320, y: GROUND_Y - 16, w: 114, h: 16, period: 2.7, phase: 1.0 },
+          { x: 5520, y: GROUND_Y - 16, w: 112, h: 16, period: 2.6, phase: 0.5 },
+        ],
+        firebars: [
+          { x: 1075, y: 325 - 38, length: 4, speed: 1.65, phase: 0.0 },
+          { x: 2400, y: GROUND_Y - 38, length: 4, speed: -1.75, phase: 1.2 },
+          { x: 3120, y: 315 - 38, length: 4, speed: 1.85, phase: 0.6 },
+          { x: 4340, y: GROUND_Y - 38, length: 5, speed: -1.9, phase: 2.1 },
+          { x: 5400, y: 310 - 38, length: 4, speed: 2.0, phase: 0.9 },
+        ],
+        blocks: [
+          { x: 280, y: 336, kind: "question", reward: "weapon_spread" },
+          { x: 1060, y: 195, kind: "question", reward: "heart" },
+          { x: 2100, y: 336, kind: "question", reward: "star" },
+          { x: 2940, y: 336, kind: "question", reward: "weapon_laser" },
+          { x: 4110, y: 192, kind: "question", reward: "star" },
+          { x: 4680, y: 336, kind: "question", reward: "heart" },
+          { x: 6320, y: 336, kind: "question", reward: "heart" },
+        ],
+        springs: [
+          { x: 615, y: GROUND_Y - 22 },
+          { x: 2495, y: GROUND_Y - 22 },
+          { x: 4795, y: GROUND_Y - 22 },
+          { x: 5655, y: GROUND_Y - 22 },
+        ],
+        coins: [
+          ...coinArc(680, 300, 5, 190, 74),
+          ...coinArc(1460, 290, 5, 220, 78),
+          ...coinArc(2560, 285, 6, 260, 82),
+          ...coinRow(3080, 270, 4),
+          ...coinArc(3560, 285, 6, 260, 84),
+          ...coinRow(4080, 260, 4),
+          ...coinArc(4860, 285, 6, 280, 84),
+          ...coinArc(5730, 275, 6, 260, 84),
+        ],
+        enemies: [
+          mkShield(540, 360, 600),
+          mkFire(770, 0.0),
+          mkBomber(1040, 325 - 48),
+          mkFire(1570, 1.1),
+          mkDrone(1740, 200),
+          mkShield(2060, 2000, 2220),
+          mkFire(2690, 2.0),
+          mkBomber(3095, 315 - 48),
+          mkFire(3690, 0.5),
+          mkDrone(3920, 195),
+          mkShield(4220, 3860, 4300),
+          mkFire(5000, 1.6),
+          mkBomber(5375, 310 - 48),
+          mkFire(5850, 2.4),
+          mkDrone(6020, 195),
+          mkShield(6270, 6250, 6420),
+        ],
+      };
+    }
+
+    // -------------------------------------------------------
+    // BOSS RUSH 専用アリーナ（ストリート → 屋上バズーカ → 皇帝アーマー 3連戦！）
+    // -------------------------------------------------------
     return {
-      id: 3,
-      name: "STAGE 3：ちびっこギャング要塞",
-      shortName: "ST3 要塞城",
+      id: 4,
+      name: "🔥 BOSS RUSH：ちびっこギャング3連戦",
+      shortName: "BOSS RUSH",
       theme: "castle",
-      bgm: "castle",
-      worldWidth: arenaStartX + 960, // 7460
-      checkpoints: [2260, 4560],
+      bgm: "midboss",
+      worldWidth: 960,
+      isBossRush: true,
+      checkpoints: [],
       goalX: null,
+      bossRushWaves: ["street", "rooftop", "emperor"],
       bossArena: {
-        startX: arenaStartX,
-        bridgeStartX: arenaStartX + 130,
-        bridgeEndX: arenaStartX + 760,
-        switchX: arenaStartX + 820,
+        startX: 0,
+        bridgeStartX: 110,
+        bridgeEndX: 850,
+        switchX: null,
+        profileId: "street",
+        isMidBoss: false,
       },
-      pits: [
-        { x1: 680, x2: 860 },
-        { x1: 1460, x2: 1680 },
-        { x1: 2560, x2: 2820 },
-        { x1: 3560, x2: 3820 },
-        { x1: 4860, x2: 5140 },
-        { x1: 5720, x2: 5980 },
-        { x1: arenaStartX + 130, x2: arenaStartX + 760, isBridgePit: true },
-      ],
+      medals: [],
+      pits: [],
       platforms: [
-        { x: 440, y: 358, w: 140, h: 22, type: "arena" },
-        { x: 1020, y: 325, w: 150, h: 22, type: "arena" },
-        { x: 1500, y: 352, w: 125, h: 22, type: "arena", moveY: 48, speed: 2.0 },
-        ...makeStairs(1820, 3, 56, 42, 1),
-        { x: 2620, y: 350, w: 125, h: 22, type: "arena", moveX: 60, speed: 2.0 },
-        { x: 3060, y: 315, w: 155, h: 22, type: "arena" },
-        { x: 3620, y: 345, w: 125, h: 22, type: "arena", moveY: 54, speed: 2.1 },
-        { x: 4060, y: 305, w: 160, h: 22, type: "arena" },
-        { x: 4920, y: 345, w: 125, h: 22, type: "arena", moveX: 65, speed: 2.1 },
-        { x: 5340, y: 310, w: 155, h: 22, type: "arena" },
-        ...makeStairs(6080, 3, 56, 42, 1),
-        // クッパ城ボスアリーナの空中足場（2つ）
-        { x: arenaStartX + 165, y: 344, w: 135, h: 22, type: "arena" },
-        { x: arenaStartX + 590, y: 344, w: 135, h: 22, type: "arena" },
+        { x: 145, y: 344, w: 145, h: 22, type: "arena" },
+        { x: 670, y: 344, w: 145, h: 22, type: "arena" },
+        { x: 410, y: 245, w: 140, h: 22, type: "steel" },
       ],
-      fallingPlatforms: [
-        { x: 715, y: 360, w: 110, h: 22 },
-        { x: 2710, y: 330, w: 100, h: 22 },
-        { x: 5755, y: 355, w: 105, h: 22 },
-        { x: 5875, y: 320, w: 105, h: 22 },
-      ],
-      electrics: [
-        { x: 1220, y: GROUND_Y - 16, w: 112, h: 16, period: 2.8, phase: 0.0 },
-        { x: 3320, y: GROUND_Y - 16, w: 114, h: 16, period: 2.7, phase: 1.0 },
-        { x: 5520, y: GROUND_Y - 16, w: 112, h: 16, period: 2.6, phase: 0.5 },
-      ],
-      // 🆕 クッパ城名物・回転ファイアバー！
-      firebars: [
-        { x: 1075, y: 325 - 38, length: 4, speed: 1.65, phase: 0.0 },
-        { x: 2400, y: GROUND_Y - 38, length: 4, speed: -1.75, phase: 1.2 },
-        { x: 3120, y: 315 - 38, length: 4, speed: 1.85, phase: 0.6 },
-        { x: 4340, y: GROUND_Y - 38, length: 5, speed: -1.9, phase: 2.1 },
-        { x: 5400, y: 310 - 38, length: 4, speed: 2.0, phase: 0.9 },
-      ],
-      blocks: [
-        { x: 280, y: 336, kind: "question", reward: "coin" },
-        { x: 1060, y: 195, kind: "question", reward: "heart" },
-        { x: 2100, y: 336, kind: "question", reward: "star" },
-        { x: 2940, y: 336, kind: "question", reward: "heart" },
-        { x: 4110, y: 192, kind: "question", reward: "star" },
-        { x: 4680, y: 336, kind: "question", reward: "heart" },
-        { x: 6320, y: 336, kind: "question", reward: "heart" }, // ボス直前の最終回復！
-      ],
-      springs: [
-        { x: 615, y: GROUND_Y - 22 },
-        { x: 2495, y: GROUND_Y - 22 },
-        { x: 4795, y: GROUND_Y - 22 },
-        { x: 5655, y: GROUND_Y - 22 },
-      ],
-      coins: [
-        ...coinArc(680, 300, 5, 190, 74),
-        ...coinArc(1460, 290, 5, 220, 78),
-        ...coinArc(2560, 285, 6, 260, 82),
-        ...coinRow(3080, 270, 4),
-        ...coinArc(3560, 285, 6, 260, 84),
-        ...coinRow(4080, 260, 4),
-        ...coinArc(4860, 285, 6, 280, 84),
-        ...coinArc(5730, 275, 6, 260, 84),
-      ],
-      enemies: [
-        mkShield(540, 360, 600),
-        mkFire(770, 0.0),
-        mkBomber(1040, 325 - 48),
-        mkFire(1570, 1.1),
-        mkDrone(1740, 200),
-        mkShield(2060, 2000, 2220),
-        mkFire(2690, 2.0),
-        mkBomber(3095, 315 - 48),
-        mkFire(3690, 0.5),
-        mkDrone(3920, 195),
-        mkShield(4220, 3860, 4300),
-        mkFire(5000, 1.6),
-        mkBomber(5375, 310 - 48),
-        mkFire(5850, 2.4),
-        mkDrone(6020, 195),
-        mkShield(6270, 6250, 6420),
-      ],
+      fallingPlatforms: [],
+      electrics: [],
+      firebars: [],
+      blocks: [],
+      springs: [],
+      coins: [],
+      enemies: [],
     };
   }
 
   window.STAGE_DEFS = {
     GROUND_Y,
     DIFFICULTY_CONFIG,
+    BOSS_PROFILES,
     buildStageData,
   };
 })();

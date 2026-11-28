@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>VS ちびっこギャング！ - マリオ風2D横スクロールアクション</title>
+  <title>ちびっこギャングをやっつけろ！ - v2.0 リアル3D＆ファミコン風アクション</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -14,16 +14,19 @@
     <!-- PC用ヘッダー（スマホ・全画面では自動で非表示になり画面を最大化） -->
     <header class="game-header">
       <div class="title-group">
-        <span class="badge">ACTION</span>
-        <h1>VS ちびっこギャング！</h1>
+        <span class="badge">v2.0 DX</span>
+        <h1>ちびっこギャングをやっつけろ！</h1>
         <span id="render-mode-badge" class="mode-pill" title="Blender 3D素材の読み込み状態">🎨 標準</span>
       </div>
       <div class="header-actions">
+        <button id="btn-toggle-fc-pc" class="icon-btn" type="button" title="PC画面でのファミコンパッド表示切替">
+          🕹️ FCパッド
+        </button>
         <button id="btn-fullscreen-pc" class="icon-btn" type="button" title="全画面表示の切り替え">
           ⛶ 全画面
         </button>
         <button id="btn-control-mode" class="icon-btn accent-toggle" type="button" title="タッチパッド配置を切り替え">
-          🎮 両手パッド
+          🎮 両手FC
         </button>
         <button id="btn-mute" class="icon-btn" type="button" title="音のオン・オフを切り替え">
           🔊 ON
@@ -34,11 +37,11 @@
       </div>
     </header>
 
-    <!-- ゲーム本体のステージ領域（スマホ時は 100vw × 100dvh フルスクリーン！） -->
+    <!-- ゲーム本体のステージ領域 -->
     <main class="stage-frame" id="stage-frame">
-      <canvas id="game-canvas" width="960" height="540" aria-label="VS ちびっこギャング ゲーム画面"></canvas>
+      <canvas id="game-canvas" width="960" height="540" aria-label="ちびっこギャングをやっつけろ ゲーム画面"></canvas>
 
-      <!-- スマホ・全画面用の極小フローティング操作バー（画面右上に邪魔にならず常駐） -->
+      <!-- スマホ・全画面用の極小フローティング操作バー -->
       <div id="mobile-topbar" class="mobile-topbar">
         <button id="btn-mobile-fs" class="mini-tool-btn" type="button" title="全画面表示">⛶</button>
         <button id="btn-mobile-pad" class="mini-tool-btn" type="button" title="両手／片手パッド切替">🎮</button>
@@ -46,71 +49,200 @@
         <button id="btn-mobile-pause" class="mini-tool-btn" type="button" title="一時停止">⏸</button>
       </div>
 
-      <!-- 通知トースト（iOS全画面ガイド等） -->
+      <!-- 通知トースト＆実績解除バナー -->
       <div id="toast-msg" class="toast-msg" aria-live="polite"></div>
 
-      <!-- スマホ用マルチタッチ操作オーバーレイ -->
-      <div id="touch-controls" class="touch-controls mode-dual hidden">
-        <!-- 両手パッド時：左親指の移動パッド -->
+      <!-- =========================================================
+           ファミコン（FC）風マルチタッチ・コントローラーUI
+           左：十字キー（◀▶▲▼） / 中央：SELECT・START / 右：B・Aボタン
+           ========================================================= -->
+      <div id="touch-controls" class="touch-controls fc-controller mode-dual hidden">
+        <!-- 左側：ファミコン十字キー（D-PAD） -->
         <div id="pad-move" class="touch-cluster left-cluster">
-          <button id="touch-left" data-touch-action="left" class="touch-btn round-btn move-btn" type="button" aria-label="左移動">◀</button>
-          <button id="touch-right" data-touch-action="right" class="touch-btn round-btn move-btn" type="button" aria-label="右移動">▶</button>
+          <div class="fc-dpad-plate">
+            <div class="fc-dpad-cross" aria-label="十字キー">
+              <button id="touch-up" data-touch-action="up" class="touch-btn fc-dpad-arm fc-up" type="button" aria-label="上">▲</button>
+              <button id="touch-left" data-touch-action="left" class="touch-btn fc-dpad-arm fc-left" type="button" aria-label="左">◀</button>
+              <div class="fc-dpad-center" aria-hidden="true"></div>
+              <button id="touch-right" data-touch-action="right" class="touch-btn fc-dpad-arm fc-right" type="button" aria-label="右">▶</button>
+              <button id="touch-down" data-touch-action="down" class="touch-btn fc-dpad-arm fc-down" type="button" aria-label="下（しゃがみ・急降下）">▼</button>
+            </div>
+            <span class="fc-plate-tag">CONTROL PAD</span>
+          </div>
         </div>
 
-        <!-- 右親指アクション群（片手コンパクト時は◀▶も右側へ集約） -->
+        <!-- 中央下：ファミコン風 SELECT / START ＋ サブアクション（ダッシュ・必殺） -->
+        <div id="pad-center" class="fc-center-cluster">
+          <div class="fc-sub-actions">
+            <button id="touch-dash" data-touch-action="dash" class="touch-btn fc-aux-btn fc-dash-btn" type="button" aria-label="無敵ダッシュ">⚡ DASH</button>
+            <button id="touch-super" data-touch-action="super" class="touch-btn fc-aux-btn fc-super-btn" type="button" aria-label="必殺ギャングバスター">🌟 必殺</button>
+          </div>
+          <div class="fc-mid-pills">
+            <div class="fc-pill-wrap">
+              <button id="touch-select" data-touch-action="weapon" class="touch-btn fc-pill-btn" type="button" aria-label="武器切替"></button>
+              <span class="fc-pill-label">SELECT</span>
+            </div>
+            <div class="fc-pill-wrap">
+              <button id="touch-start" class="touch-btn fc-pill-btn" type="button" aria-label="ポーズ"></button>
+              <span class="fc-pill-label">START</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側：ファミコン風 B・Aボタン（片手コンパクト時は十字キー簡易版も併設） -->
         <div id="pad-action" class="touch-cluster right-cluster">
           <div class="compact-row compact-only">
             <button id="touch-hand-swap" class="touch-btn mini-btn" type="button" title="片手パッドを左右入れ替え">⇄左右</button>
-            <button id="touch-left-compact" data-touch-action="left" class="touch-btn round-btn sub-btn" type="button" aria-label="左移動">◀</button>
-            <button id="touch-right-compact" data-touch-action="right" class="touch-btn round-btn sub-btn" type="button" aria-label="右移動">▶</button>
+            <button id="touch-left-compact" data-touch-action="left" class="touch-btn fc-mini-dir" type="button" aria-label="左移動">◀</button>
+            <button id="touch-down-compact" data-touch-action="down" class="touch-btn fc-mini-dir" type="button" aria-label="急降下">▼</button>
+            <button id="touch-right-compact" data-touch-action="right" class="touch-btn fc-mini-dir" type="button" aria-label="右移動">▶</button>
           </div>
-          <div class="action-row">
-            <button id="touch-dash" data-touch-action="dash" class="touch-btn round-btn dash-btn" type="button" aria-label="無敵ダッシュ">⚡</button>
-            <button id="touch-shoot" data-touch-action="shoot" class="touch-btn round-btn shoot-btn" type="button" aria-label="光線ショット">🔫</button>
-            <button id="touch-jump" data-touch-action="jump" class="touch-btn round-btn jump-btn" type="button" aria-label="ジャンプ">⬆</button>
+          <div class="fc-ab-plate">
+            <div class="fc-ab-row">
+              <div class="fc-btn-unit">
+                <button id="touch-shoot" data-touch-action="shoot" class="touch-btn fc-ab-btn fc-b-btn" type="button" aria-label="Bボタン：ショット・長押しチャージ">
+                  <span class="fc-ab-glyph">B</span>
+                </button>
+                <span class="fc-ab-caption">B 攻撃/溜</span>
+              </div>
+              <div class="fc-btn-unit">
+                <button id="touch-jump" data-touch-action="jump" class="touch-btn fc-ab-btn fc-a-btn" type="button" aria-label="Aボタン：ジャンプ・2段ジャンプ">
+                  <span class="fc-ab-glyph">A</span>
+                </button>
+                <span class="fc-ab-caption">A ジャンプ</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- タイトル画面オーバーレイ -->
+      <!-- =========================================================
+           豪華タイトル画面オーバーレイ「ちびっこギャングをやっつけろ！」
+           ========================================================= -->
       <div id="overlay-title" class="overlay visible">
-        <div class="overlay-card title-card">
-          <div class="title-visual">
-            <img src="assets/chibikko-gang.png" alt="大ボス：ちびっこギャング" class="boss-preview" />
-            <div class="title-text-col">
-              <p class="eyebrow">全3ロングステージ・フル3D＆横画面フルスクリーン対応！</p>
-              <h2>VS ちびっこギャング！</h2>
-              <p class="lead">
-                崩れる足場・電流トラップ・回転ファイアバーを突破し、要塞最奥の<strong>「ちびっこギャング」</strong>を倒せ！
-              </p>
+        <div class="overlay-card title-card deluxe-title-card">
+          <!-- 上部ステータスバー（保存データ連動） -->
+          <div class="title-top-bar">
+            <span class="title-chip chip-score">🏆 HI-SCORE <strong id="title-highscore">0</strong></span>
+            <span class="title-chip chip-coin">🪙 BANK <strong id="title-wallet">0</strong></span>
+            <span class="title-chip chip-medal">🏅 MEDAL <strong id="title-medals">0 / 9</strong></span>
+            <span class="title-chip chip-fc">🕹️ FC STYLE</span>
+          </div>
 
-              <!-- 難易度選択（EASY / NORMAL / HARD） -->
-              <div class="selector-row">
-                <span class="selector-label">難易度</span>
-                <div class="segmented" id="difficulty-selector">
-                  <button class="seg-btn easy" data-diff="easy" type="button">🟢 EASY</button>
-                  <button class="seg-btn normal active" data-diff="normal" type="button">🟡 NORMAL</button>
-                  <button class="seg-btn hard" data-diff="hard" type="button">🔴 HARD</button>
-                </div>
-              </div>
-
-              <!-- タッチパッド配置選択 -->
-              <div class="selector-row">
-                <span class="selector-label">パッド</span>
-                <div class="segmented" id="control-selector">
-                  <button class="seg-btn active" data-ctrl="dual" type="button">🎮 標準（両手/PC）</button>
-                  <button class="seg-btn" data-ctrl="compact" type="button">👍 片手コンパクト</button>
-                </div>
-              </div>
-
-              <!-- スタート＆ステージ選択ボタン -->
-              <div class="btn-row start-row">
-                <button id="btn-start-story" class="primary-btn" type="button">▶ STAGE 1</button>
-                <button id="btn-stage-2" class="ghost-btn" type="button">STAGE 2 屋上</button>
-                <button id="btn-stage-3" class="ghost-btn" type="button">STAGE 3 要塞</button>
-                <button id="btn-start-boss" class="secondary-btn" type="button">🔥 ボス戦</button>
+          <div class="title-visual deluxe-visual">
+            <!-- 左：衣装＆武器チェンジするちびっこギャング展示ショーケース -->
+            <div class="boss-showcase">
+              <div class="boss-spotlight"></div>
+              <img id="title-boss-img" src="assets/chibikko-gang.png" alt="大ボス：ちびっこギャング" class="boss-preview" />
+              <div class="boss-outfit-badge" id="title-boss-outfit">黒スーツ＆マシンガン</div>
+              <div class="boss-dots" id="title-boss-dots" aria-label="ボス衣装切替">
+                <button type="button" class="boss-dot active" data-outfit="0" title="ST1：ストリート＆ショットガン"></button>
+                <button type="button" class="boss-dot" data-outfit="1" title="ST2：黄金コート＆バズーカ"></button>
+                <button type="button" class="boss-dot" data-outfit="2" title="ST3：黒スーツ＆マシンガン"></button>
+                <button type="button" class="boss-dot" data-outfit="3" title="ST3第2形態：皇帝アーマー＆ガトリング"></button>
               </div>
             </div>
+
+            <!-- 右：ロゴ・難易度・モード・ステージ選択 -->
+            <div class="title-text-col">
+              <p class="eyebrow">REALISTIC 3D × FAMICOM ACTION DX</p>
+              <h2 class="deluxe-logo">
+                <span class="logo-sub">衣装＆武器チェンジで迫る宿敵！</span>
+                <span class="logo-main">ちびっこギャングをやっつけろ！</span>
+              </h2>
+              <p class="lead">
+                武器パワーアップ・チャージ砲・必殺技<strong>「ギャングバスター」</strong>を駆使し、3つの衣装で待ち受ける<strong>ちびっこギャング</strong>を完全撃破せよ！
+              </p>
+
+              <div class="title-controls-grid">
+                <!-- 難易度選択 -->
+                <div class="selector-row">
+                  <span class="selector-label">難易度</span>
+                  <div class="segmented" id="difficulty-selector">
+                    <button class="seg-btn easy" data-diff="easy" type="button">🟢 EASY</button>
+                    <button class="seg-btn normal active" data-diff="normal" type="button">🟡 NORMAL</button>
+                    <button class="seg-btn hard" data-diff="hard" type="button">🔴 HARD</button>
+                  </div>
+                </div>
+
+                <!-- タッチパッド配置選択 -->
+                <div class="selector-row">
+                  <span class="selector-label">操作</span>
+                  <div class="segmented" id="control-selector">
+                    <button class="seg-btn active" data-ctrl="dual" type="button">🎮 FC両手パッド</button>
+                    <button class="seg-btn" data-ctrl="compact" type="button">👍 片手モード</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- メイン出撃ボタン -->
+              <div class="btn-row start-row">
+                <button id="btn-start-story" class="primary-btn hero-cta" type="button">▶ ストーリー開始</button>
+                <button id="btn-start-bossrush" class="secondary-btn" type="button">🔥 ボスラッシュ</button>
+                <button id="btn-open-shop" class="gold-btn" type="button">🛒 ショップ</button>
+                <button id="btn-open-records" class="ghost-btn" type="button">🏆 実績・記録</button>
+              </div>
+
+              <!-- ステージ別クイック選択（メダル＆ランク表示付き） -->
+              <div class="stage-cards-row">
+                <button id="btn-stage-1" class="stage-mini-card" type="button">
+                  <span class="smc-head">STAGE 1 路地裏</span>
+                  <span class="smc-boss">🔫 レザー衣装</span>
+                  <span class="smc-meta" id="meta-st1">🏅0/3 ・ ランク -</span>
+                </button>
+                <button id="btn-stage-2" class="stage-mini-card" type="button">
+                  <span class="smc-head">STAGE 2 屋上</span>
+                  <span class="smc-boss">🚀 黄金コート</span>
+                  <span class="smc-meta" id="meta-st2">🏅0/3 ・ ランク -</span>
+                </button>
+                <button id="btn-stage-3" class="stage-mini-card" type="button">
+                  <span class="smc-head">STAGE 3 要塞</span>
+                  <span class="smc-boss">👑 皇帝アーマー</span>
+                  <span class="smc-meta" id="meta-st3">🏅0/3 ・ ランク -</span>
+                </button>
+                <button id="btn-start-boss" class="stage-mini-card boss-direct-card" type="button">
+                  <span class="smc-head">🔥 最終ボス直行</span>
+                  <span class="smc-boss">要塞つり橋決戦</span>
+                  <span class="smc-meta">即クライマックス！</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 🛒 コインショップオーバーレイ -->
+      <div id="overlay-shop" class="overlay">
+        <div class="overlay-card modal-wide-card">
+          <div class="modal-header">
+            <div>
+              <p class="eyebrow gold">UPGRADE SHOP</p>
+              <h2>🛒 コイン強化ショップ</h2>
+            </div>
+            <div class="shop-wallet-pill">🪙 所持コイン：<strong id="shop-wallet">0</strong></div>
+          </div>
+          <p class="result-msg">集めたコインでヒーローを永続パワーアップ！強化内容は自動で保存されます。</p>
+          <div id="shop-grid" class="shop-grid"></div>
+          <div class="btn-row center" style="margin-top: 12px;">
+            <button id="btn-close-shop" class="primary-btn" type="button">◀ タイトルへ戻る</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 🏆 実績＆記録オーバーレイ -->
+      <div id="overlay-records" class="overlay">
+        <div class="overlay-card modal-wide-card">
+          <div class="modal-header">
+            <div>
+              <p class="eyebrow">RECORDS &amp; ACHIEVEMENTS</p>
+              <h2>🏆 実績 ＆ プレイ記録</h2>
+            </div>
+            <div class="shop-wallet-pill" id="records-ach-count">解除：0 / 12</div>
+          </div>
+          <div id="records-summary" class="stats-grid"></div>
+          <div id="achievements-grid" class="achievements-grid"></div>
+          <div class="btn-row center" style="margin-top: 12px;">
+            <button id="btn-close-records" class="primary-btn" type="button">◀ タイトルへ戻る</button>
           </div>
         </div>
       </div>
@@ -120,7 +252,7 @@
         <div class="overlay-card compact-card clear-card">
           <p class="eyebrow gold">STAGE CLEAR!</p>
           <h2 id="stageclear-title">🏁 STAGE 1 クリア！</h2>
-          <p id="stageclear-msg" class="result-msg">ゴールポール達成！次のステージへ進もう！</p>
+          <p id="stageclear-msg" class="result-msg">ちびっこギャングを退け、ゴールポール達成！</p>
           <div class="stats-grid">
             <div class="stat-box">
               <span class="stat-label">SCORE</span>
@@ -130,9 +262,18 @@
               <span class="stat-label">COINS</span>
               <span id="stageclear-coins" class="stat-value gold-text">0</span>
             </div>
+            <div class="stat-box">
+              <span class="stat-label">MEDALS</span>
+              <span id="stageclear-medals" class="stat-value gold-text">0 / 3</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">RANK</span>
+              <span id="stageclear-rank" class="stat-value gold-text">S</span>
+            </div>
           </div>
           <div class="btn-row center">
             <button id="btn-next-stage" class="primary-btn" type="button">▶ 次のステージへ</button>
+            <button id="btn-stageclear-shop" class="gold-btn" type="button">🛒 ショップで強化</button>
           </div>
         </div>
       </div>
@@ -166,7 +307,7 @@
               <span id="gameover-score" class="stat-value">0</span>
             </div>
             <div class="stat-box">
-              <span class="stat-label">COINS</span>
+              <span class="stat-label">BANKED COINS</span>
               <span id="gameover-coins" class="stat-value gold-text">0</span>
             </div>
           </div>
@@ -178,11 +319,11 @@
         </div>
       </div>
 
-      <!-- 全クリア画面オーバーレイ -->
+      <!-- 全クリア / ボスラッシュクリア画面オーバーレイ -->
       <div id="overlay-clear" class="overlay">
         <div class="overlay-card compact-card clear-card">
-          <p class="eyebrow gold">ALL STAGES COMPLETE!</p>
-          <h2>🎉 ちびっこギャング完全撃破！</h2>
+          <p class="eyebrow gold" id="clear-eyebrow">ALL STAGES COMPLETE!</p>
+          <h2 id="clear-title">🎉 ちびっこギャング完全撃破！</h2>
           <p id="clear-msg" class="result-msg">ネオン街に平和が戻った！伝説のヒーロー誕生！</p>
           <div class="stats-grid">
             <div class="stat-box">
@@ -198,13 +339,18 @@
               <span id="clear-time" class="stat-value">00:00</span>
             </div>
             <div class="stat-box">
+              <span class="stat-label">MAX COMBO</span>
+              <span id="clear-combo" class="stat-value">0</span>
+            </div>
+            <div class="stat-box">
               <span class="stat-label">RANK</span>
               <span id="clear-rank" class="stat-value gold-text">S</span>
             </div>
           </div>
           <div class="btn-row center">
             <button id="btn-play-again" class="primary-btn" type="button">▶ STAGE 1 からもう一回</button>
-            <button id="btn-back-title-clear" class="secondary-btn" type="button">タイトルへ戻る</button>
+            <button id="btn-clear-bossrush" class="secondary-btn" type="button">🔥 ボスラッシュに挑戦</button>
+            <button id="btn-back-title-clear" class="ghost-btn" type="button">タイトルへ戻る</button>
           </div>
         </div>
       </div>
@@ -214,7 +360,7 @@
         <div class="rotate-card">
           <div class="rotate-icon">📱 ↻</div>
           <h3>スマホを横向きにしてください</h3>
-          <p>横画面にすると全画面＆押しやすいボタンで快適に遊べます！</p>
+          <p>横画面にするとファミコン風コントローラー＆全画面で快適に遊べます！</p>
           <button id="btn-dismiss-rotate" class="ghost-btn" type="button">このまま縦で続ける</button>
         </div>
       </div>
@@ -224,27 +370,40 @@
     <footer class="controls-bar">
       <div class="control-item">
         <kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd>
-        <span>左右移動</span>
+        <span>移動</span>
+      </div>
+      <div class="control-item">
+        <kbd>↓</kbd> / <kbd>S</kbd>
+        <span>空中ヒップドロップ</span>
       </div>
       <div class="control-item">
         <kbd>Space</kbd> / <kbd>↑</kbd> / <kbd>W</kbd>
-        <span>2段ジャンプ＆踏みつけ</span>
+        <span>A:ジャンプ(可変/2段)</span>
       </div>
       <div class="control-item">
-        <kbd>Z</kbd> / <kbd>J</kbd> / <kbd>Enter</kbd>
-        <span>光線ショット</span>
+        <kbd>Z</kbd> / <kbd>J</kbd>
+        <span>B:ショット(長押しチャージ)</span>
       </div>
       <div class="control-item">
-        <kbd>Shift</kbd> / <kbd>X</kbd> / <kbd>K</kbd>
+        <kbd>Q</kbd> / <kbd>C</kbd>
+        <span>SELECT:武器切替</span>
+      </div>
+      <div class="control-item">
+        <kbd>Shift</kbd> / <kbd>X</kbd>
         <span>無敵ダッシュ</span>
       </div>
       <div class="control-item">
+        <kbd>E</kbd>
+        <span>🌟必殺技</span>
+      </div>
+      <div class="control-item">
         <kbd>P</kbd>
-        <span>ポーズ</span>
+        <span>START:ポーズ</span>
       </div>
     </footer>
   </div>
 
+  <script src="src/save.js"></script>
   <script src="src/sound.js"></script>
   <script src="src/stages.js"></script>
   <script src="src/game.js"></script>

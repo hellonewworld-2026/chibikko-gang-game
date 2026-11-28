@@ -1,6 +1,6 @@
 /**
- * サウンド管理モジュール（Web Audio API）
- * 外部の音声ファイルを使わずに、マリオ風アクション効果音とステージ／ボス／無敵スターBGMを生成します。
+ * サウンド管理モジュール（Web Audio API + ボスMP3）
+ * ファミコン＆ネオンアクション風効果音と、全ステージ・中ボス・最終ボス・無敵スターBGMを生成します。
  */
 class SoundManager {
   constructor() {
@@ -49,14 +49,18 @@ class SoundManager {
     }
   }
 
-  toggleMute() {
-    this.muted = !this.muted;
+  setMuted(muted) {
+    this.muted = !!muted;
     if (this.muted) {
       this.stopBgm(false);
     } else if (this.bgmMode) {
       this.startBgm(this.bgmMode);
     }
     return this.muted;
+  }
+
+  toggleMute() {
+    return this.setMuted(!this.muted);
   }
 
   playTone(freqStart, freqEnd, duration, type = "square", volume = 0.11, delay = 0) {
@@ -69,7 +73,7 @@ class SoundManager {
     const gain = this.ctx.createGain();
 
     osc.type = type;
-    osc.frequency.setValueAtTime(freqStart, now);
+    osc.frequency.setValueAtTime(Math.max(20, freqStart), now);
     if (freqEnd !== freqStart) {
       osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
     }
@@ -90,7 +94,7 @@ class SoundManager {
     if (!this.ctx) return;
 
     const now = this.ctx.currentTime + delay;
-    const sampleCount = Math.floor(this.ctx.sampleRate * duration);
+    const sampleCount = Math.max(1, Math.floor(this.ctx.sampleRate * duration));
     const buffer = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < sampleCount; i++) {
@@ -134,9 +138,33 @@ class SoundManager {
     this.playNoise(0.06, 0.1, 1400);
   }
 
+  playHipDrop() {
+    this.playTone(540, 140, 0.14, "sawtooth", 0.11);
+  }
+
+  playHipDropImpact() {
+    this.playNoise(0.24, 0.22, 650);
+    this.playTone(150, 48, 0.24, "sawtooth", 0.15);
+  }
+
   playCoin() {
     this.playTone(988, 988, 0.06, "square", 0.08, 0);
     this.playTone(1319, 1319, 0.16, "square", 0.08, 0.055);
+  }
+
+  playMedal() {
+    const notes = [659, 784, 1046, 1319, 1568];
+    notes.forEach((n, i) => this.playTone(n, n, 0.12, "triangle", 0.14, i * 0.065));
+  }
+
+  playShopBuy() {
+    this.playTone(784, 784, 0.07, "square", 0.09, 0);
+    this.playTone(1046, 1046, 0.07, "square", 0.09, 0.07);
+    this.playTone(1568, 1568, 0.16, "triangle", 0.13, 0.14);
+  }
+
+  playWeaponSwitch() {
+    this.playTone(620, 880, 0.07, "square", 0.08);
   }
 
   playBlockBump() {
@@ -165,6 +193,32 @@ class SoundManager {
 
   playShoot() {
     this.playTone(920, 320, 0.08, "square", 0.07);
+  }
+
+  playSpreadShot() {
+    this.playTone(760, 260, 0.09, "square", 0.08);
+    this.playNoise(0.06, 0.08, 2200);
+  }
+
+  playLaser() {
+    this.playTone(1480, 380, 0.14, "sawtooth", 0.09);
+    this.playTone(980, 260, 0.12, "triangle", 0.07, 0.02);
+  }
+
+  playChargeReady() {
+    this.playTone(880, 1320, 0.1, "triangle", 0.09);
+  }
+
+  playChargeShot() {
+    this.playTone(580, 140, 0.24, "sawtooth", 0.15);
+    this.playNoise(0.18, 0.16, 1600);
+  }
+
+  playSuper() {
+    const notes = [440, 659, 880, 1319];
+    notes.forEach((n, i) => this.playTone(n, n * 1.1, 0.12, "sawtooth", 0.11, i * 0.04));
+    this.playNoise(0.45, 0.2, 1900, 0.12);
+    this.playTone(900, 180, 0.48, "square", 0.12, 0.14);
   }
 
   playDash() {
@@ -200,6 +254,26 @@ class SoundManager {
     this.playTone(180, 70, 0.09, "sawtooth", 0.11);
   }
 
+  playShotgun() {
+    this.playNoise(0.16, 0.2, 1200);
+    this.playTone(160, 52, 0.14, "sawtooth", 0.14);
+  }
+
+  playRocket() {
+    this.playNoise(0.22, 0.16, 1800);
+    this.playTone(280, 95, 0.22, "sawtooth", 0.11);
+  }
+
+  playExplosion() {
+    this.playNoise(0.32, 0.24, 580);
+    this.playTone(140, 38, 0.3, "sawtooth", 0.16);
+  }
+
+  playLaserWarn() {
+    this.playTone(1100, 1320, 0.1, "square", 0.09, 0);
+    this.playTone(1100, 1320, 0.1, "square", 0.09, 0.14);
+  }
+
   playBossDash() {
     this.playTone(150, 420, 0.2, "sawtooth", 0.12);
     this.playNoise(0.18, 0.11, 1800, 0.05);
@@ -217,6 +291,12 @@ class SoundManager {
     this.playNoise(0.35, 0.15, 1100, 0.08);
   }
 
+  playBossTransform() {
+    const notes = [196, 247, 294, 392, 587];
+    notes.forEach((n, i) => this.playTone(n, n * 1.15, 0.16, "sawtooth", 0.13, i * 0.09));
+    this.playNoise(0.5, 0.2, 1300, 0.15);
+  }
+
   playVictory() {
     const notes = [523, 659, 784, 1046, 784, 1046, 1319];
     notes.forEach((n, idx) => {
@@ -231,14 +311,14 @@ class SoundManager {
     });
   }
 
-  // --- BGM（ステージ1/2・要塞・ボス戦MP3・無敵スター） ---
+  // --- BGM（ステージ1・屋上・要塞・中ボス・最終ボスMP3・無敵スター） ---
   startBgm(mode) {
     this.bgmMode = mode;
     if (this.muted) return;
     this.init();
     this.stopBgm(false);
 
-    // ボス戦は専用のロックテーマ曲（assets/boss-theme.mp3）をループ再生！
+    // 最終ボス戦・皇帝戦は専用ロックテーマ曲（assets/boss-theme.mp3）をループ再生！
     if (mode === "boss" && !this.bossAudioFailed) {
       const audio = this.ensureBossAudio();
       if (audio) {
@@ -246,7 +326,6 @@ class SoundManager {
         const p = audio.play();
         if (p && typeof p.catch === "function") {
           p.catch(() => {
-            // 再生できなかった場合は安全に電子音ボスBGMへフォールバック
             this.startSynthBgm("boss");
           });
         }
@@ -260,19 +339,31 @@ class SoundManager {
   startSynthBgm(mode) {
     const tracks = {
       stage: {
-        tempo: 175,
+        tempo: 170,
         wave: "square",
         melody: [330, 0, 392, 440, 523, 0, 440, 392, 349, 0, 392, 440, 392, 330, 294, 0],
         bass: [131, 131, 165, 165, 175, 175, 165, 165, 147, 147, 175, 175, 196, 196, 147, 196],
       },
+      rooftop: {
+        tempo: 148,
+        wave: "square",
+        melody: [440, 523, 587, 659, 0, 587, 523, 440, 392, 440, 523, 587, 659, 784, 659, 0],
+        bass: [147, 147, 175, 175, 196, 196, 175, 147, 131, 131, 165, 165, 196, 196, 220, 196],
+      },
       castle: {
-        tempo: 165,
+        tempo: 162,
         wave: "sawtooth",
         melody: [220, 233, 220, 196, 220, 262, 247, 220, 196, 208, 196, 175, 196, 220, 208, 196],
         bass: [110, 110, 117, 110, 110, 131, 123, 110, 98, 98, 104, 98, 98, 110, 104, 98],
       },
+      midboss: {
+        tempo: 132,
+        wave: "sawtooth",
+        melody: [294, 349, 392, 440, 392, 349, 330, 294, 349, 440, 523, 494, 440, 392, 349, 330],
+        bass: [110, 110, 147, 147, 131, 131, 110, 110, 147, 147, 175, 175, 165, 147, 131, 110],
+      },
       boss: {
-        tempo: 140,
+        tempo: 138,
         wave: "sawtooth",
         melody: [220, 262, 294, 330, 311, 294, 262, 247, 220, 330, 392, 440, 415, 392, 330, 294],
         bass: [110, 110, 110, 131, 110, 110, 147, 131, 110, 110, 165, 165, 147, 131, 123, 110],
