@@ -3,12 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>VS ちびっこギャング！ - マリオ風2D横スクロールアクション</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- 上部ヘッダー -->
+    <!-- PC用ヘッダー（スマホ・全画面では自動で非表示になり画面を最大化） -->
     <header class="game-header">
       <div class="title-group">
         <span class="badge">ACTION</span>
@@ -16,7 +19,10 @@
         <span id="render-mode-badge" class="mode-pill" title="Blender 3D素材の読み込み状態">🎨 標準</span>
       </div>
       <div class="header-actions">
-        <button id="btn-control-mode" class="icon-btn accent-toggle" type="button" title="タッチパッドの配置（両手／片手コンパクト）を切り替え">
+        <button id="btn-fullscreen-pc" class="icon-btn" type="button" title="全画面表示の切り替え">
+          ⛶ 全画面
+        </button>
+        <button id="btn-control-mode" class="icon-btn accent-toggle" type="button" title="タッチパッド配置を切り替え">
           🎮 両手パッド
         </button>
         <button id="btn-mute" class="icon-btn" type="button" title="音のオン・オフを切り替え">
@@ -28,28 +34,41 @@
       </div>
     </header>
 
-    <!-- ゲーム本体のキャンバス領域 -->
+    <!-- ゲーム本体のステージ領域（スマホ時は 100vw × 100dvh フルスクリーン！） -->
     <main class="stage-frame" id="stage-frame">
       <canvas id="game-canvas" width="960" height="540" aria-label="VS ちびっこギャング ゲーム画面"></canvas>
 
-      <!-- スマホ用タッチ操作オーバーレイ（自動前進なし・完全マニュアル操作） -->
+      <!-- スマホ・全画面用の極小フローティング操作バー（画面右上に邪魔にならず常駐） -->
+      <div id="mobile-topbar" class="mobile-topbar">
+        <button id="btn-mobile-fs" class="mini-tool-btn" type="button" title="全画面表示">⛶</button>
+        <button id="btn-mobile-pad" class="mini-tool-btn" type="button" title="両手／片手パッド切替">🎮</button>
+        <button id="btn-mobile-mute" class="mini-tool-btn" type="button" title="音量オン・オフ">🔊</button>
+        <button id="btn-mobile-pause" class="mini-tool-btn" type="button" title="一時停止">⏸</button>
+      </div>
+
+      <!-- 通知トースト（iOS全画面ガイド等） -->
+      <div id="toast-msg" class="toast-msg" aria-live="polite"></div>
+
+      <!-- スマホ用マルチタッチ操作オーバーレイ -->
       <div id="touch-controls" class="touch-controls mode-dual hidden">
-        <!-- 両手パッド時：左側の移動パッド -->
+        <!-- 両手パッド時：左親指の移動パッド -->
         <div id="pad-move" class="touch-cluster left-cluster">
-          <button id="touch-left" class="touch-btn round-btn" type="button" aria-label="左移動">◀</button>
-          <button id="touch-right" class="touch-btn round-btn" type="button" aria-label="右移動">▶</button>
+          <button id="touch-left" data-touch-action="left" class="touch-btn round-btn move-btn" type="button" aria-label="左移動">◀</button>
+          <button id="touch-right" data-touch-action="right" class="touch-btn round-btn move-btn" type="button" aria-label="右移動">▶</button>
         </div>
 
-        <!-- 右側アクションボタン群（片手コンパクト時は◀▶も右側に集約） -->
+        <!-- 右親指アクション群（片手コンパクト時は◀▶も右側へ集約） -->
         <div id="pad-action" class="touch-cluster right-cluster">
-          <button id="touch-hand-swap" class="touch-btn mini-btn compact-only" type="button" title="片手パッドを左右入れ替え">⇄配置</button>
-          <div class="compact-move compact-only">
-            <button id="touch-left-compact" class="touch-btn round-btn sub-btn" type="button" aria-label="左移動">◀</button>
-            <button id="touch-right-compact" class="touch-btn round-btn sub-btn" type="button" aria-label="右移動">▶</button>
+          <div class="compact-row compact-only">
+            <button id="touch-hand-swap" class="touch-btn mini-btn" type="button" title="片手パッドを左右入れ替え">⇄左右</button>
+            <button id="touch-left-compact" data-touch-action="left" class="touch-btn round-btn sub-btn" type="button" aria-label="左移動">◀</button>
+            <button id="touch-right-compact" data-touch-action="right" class="touch-btn round-btn sub-btn" type="button" aria-label="右移動">▶</button>
           </div>
-          <button id="touch-dash" class="touch-btn round-btn dash-btn" type="button" aria-label="無敵ダッシュ">⚡</button>
-          <button id="touch-shoot" class="touch-btn round-btn shoot-btn" type="button" aria-label="光線ショット">🔫</button>
-          <button id="touch-jump" class="touch-btn round-btn jump-btn" type="button" aria-label="ジャンプ">⬆</button>
+          <div class="action-row">
+            <button id="touch-dash" data-touch-action="dash" class="touch-btn round-btn dash-btn" type="button" aria-label="無敵ダッシュ">⚡</button>
+            <button id="touch-shoot" data-touch-action="shoot" class="touch-btn round-btn shoot-btn" type="button" aria-label="光線ショット">🔫</button>
+            <button id="touch-jump" data-touch-action="jump" class="touch-btn round-btn jump-btn" type="button" aria-label="ジャンプ">⬆</button>
+          </div>
         </div>
       </div>
 
@@ -59,7 +78,7 @@
           <div class="title-visual">
             <img src="assets/chibikko-gang.png" alt="大ボス：ちびっこギャング" class="boss-preview" />
             <div class="title-text-col">
-              <p class="eyebrow">全3ロングステージ・フル3D＆完全マニュアル操作！</p>
+              <p class="eyebrow">全3ロングステージ・フル3D＆横画面フルスクリーン対応！</p>
               <h2>VS ちびっこギャング！</h2>
               <p class="lead">
                 崩れる足場・電流トラップ・回転ファイアバーを突破し、要塞最奥の<strong>「ちびっこギャング」</strong>を倒せ！
@@ -75,21 +94,21 @@
                 </div>
               </div>
 
-              <!-- タッチパッド配置選択（自動前進は廃止しどちらも自由操作） -->
+              <!-- タッチパッド配置選択 -->
               <div class="selector-row">
                 <span class="selector-label">パッド</span>
                 <div class="segmented" id="control-selector">
                   <button class="seg-btn active" data-ctrl="dual" type="button">🎮 標準（両手/PC）</button>
-                  <button class="seg-btn" data-ctrl="compact" type="button">👍 片手コンパクト（自動前進なし）</button>
+                  <button class="seg-btn" data-ctrl="compact" type="button">👍 片手コンパクト</button>
                 </div>
               </div>
 
               <!-- スタート＆ステージ選択ボタン -->
               <div class="btn-row start-row">
-                <button id="btn-start-story" class="primary-btn" type="button">▶ STAGE 1 から冒険</button>
+                <button id="btn-start-story" class="primary-btn" type="button">▶ STAGE 1</button>
                 <button id="btn-stage-2" class="ghost-btn" type="button">STAGE 2 屋上</button>
                 <button id="btn-stage-3" class="ghost-btn" type="button">STAGE 3 要塞</button>
-                <button id="btn-start-boss" class="secondary-btn" type="button">🔥 いきなりボス戦</button>
+                <button id="btn-start-boss" class="secondary-btn" type="button">🔥 ボス戦</button>
               </div>
             </div>
           </div>
@@ -125,7 +144,7 @@
           <p>ゲームを一時停止しています。</p>
           <div class="btn-row center">
             <button id="btn-resume" class="primary-btn" type="button">▶ 再開する</button>
-            <button id="btn-restart-stage" class="ghost-btn" type="button">↻ ステージやり直し</button>
+            <button id="btn-restart-stage" class="ghost-btn" type="button">↻ やり直し</button>
             <button id="btn-back-title-pause" class="secondary-btn" type="button">タイトルへ</button>
           </div>
         </div>
@@ -189,9 +208,19 @@
           </div>
         </div>
       </div>
+
+      <!-- スマホ縦向き時の横画面案内オーバーレイ -->
+      <div id="rotate-overlay" class="rotate-overlay">
+        <div class="rotate-card">
+          <div class="rotate-icon">📱 ↻</div>
+          <h3>スマホを横向きにしてください</h3>
+          <p>横画面にすると全画面＆押しやすいボタンで快適に遊べます！</p>
+          <button id="btn-dismiss-rotate" class="ghost-btn" type="button">このまま縦で続ける</button>
+        </div>
+      </div>
     </main>
 
-    <!-- PC向け操作ガイドバー -->
+    <!-- PC向け操作ガイドバー（スマホでは非表示） -->
     <footer class="controls-bar">
       <div class="control-item">
         <kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd>
