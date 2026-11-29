@@ -763,6 +763,83 @@ body {
   50% { transform: scale(1.1); opacity: 1; }
 }
 
+/* 右側プレート上の⚡ダッシュ＆🌟必殺ボタン列 */
+.fc-right-aux-row {
+  display: flex;
+  gap: 7px;
+  pointer-events: auto;
+  margin-bottom: -2px;
+}
+
+/* タイトル画面の主人公VSボス対決ショーケース */
+.vs-duo {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+}
+
+.hero-mini-preview {
+  width: 44%;
+  max-width: 78px;
+  height: auto;
+  filter: drop-shadow(0 8px 14px rgba(56, 232, 255, 0.45));
+  animation: bossFloat 2.1s ease-in-out infinite reverse;
+}
+
+.vs-spark {
+  font-size: 13px;
+  font-weight: 900;
+  font-style: italic;
+  color: var(--accent-gold);
+  text-shadow: 0 0 10px rgba(255, 62, 127, 0.9), 0 2px 0 #7a0912;
+  margin: 0 -2px 24px;
+}
+
+.vs-duo .boss-preview {
+  width: 54%;
+  max-width: 104px;
+}
+
+/* 4ワールド切替タブ */
+.world-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.world-tab {
+  padding: 5px 6px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  background: rgba(12, 18, 40, 0.8);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+
+.world-tab.active {
+  background: linear-gradient(135deg, rgba(139, 20, 41, 0.9), rgba(182, 29, 55, 0.9));
+  border-color: var(--fc-gold);
+  color: #fff6d6;
+  box-shadow: 0 0 12px rgba(255, 212, 71, 0.25);
+}
+
+.stage-cards-row.three-cols {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stage-mini-card.boss-stage-card {
+  border-color: rgba(255, 62, 127, 0.65);
+  background: linear-gradient(145deg, rgba(64, 14, 34, 0.86), rgba(24, 12, 30, 0.88));
+}
+
 .boss-preview {
   position: relative;
   z-index: 2;

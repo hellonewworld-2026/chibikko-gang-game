@@ -1,16 +1,17 @@
 /**
- * セーブデータ・コインショップ・実績管理モジュール（localStorage永続化）
- * ハイスコア・ステージ別ベスト記録・隠しギャングメダル・ショップ強化・実績12種・設定を保存します。
+ * セーブデータ・コインショップ・実績管理モジュール（v3.0 全12ステージ対応）
+ * ハイスコア・全12ステージ別ベスト記録・隠しギャングメダル（全36枚）・ショップ強化・実績12種を保存します。
  */
 (() => {
   "use strict";
 
-  const SAVE_KEY = "chibikko_gang_v2_save";
+  const SAVE_KEY = "chibikko_gang_v3_save";
+  const TOTAL_STAGES = 12;
 
   const SHOP_ITEMS = [
     {
       id: "hp",
-      name: "アーマー強化",
+      name: "防弾スーツ強化",
       icon: "❤️",
       desc: "最大HPを +1 アップ（最大+3）",
       maxLevel: 3,
@@ -26,7 +27,7 @@
     },
     {
       id: "dash",
-      name: "ブースター冷却",
+      name: "革靴ブースター冷却",
       icon: "⚡",
       desc: "無敵ダッシュのクールタイムを短縮",
       maxLevel: 3,
@@ -44,7 +45,7 @@
       id: "magnet",
       name: "コインマグネット",
       icon: "🧲",
-      desc: "近くのコインやアイテムを自動で吸い寄せる",
+      desc: "近くのコイン・フルーツを自動で吸い寄せる",
       maxLevel: 3,
       costs: [30, 60, 110],
     },
@@ -60,41 +61,39 @@
 
   const ACHIEVEMENTS = [
     { id: "first_blood", icon: "🎯", title: "初勝利！", desc: "初めてちびっこギャングを撃破した" },
-    { id: "st1_clear", icon: "🌃", title: "ネオン街の制覇者", desc: "STAGE 1（ストリート衣装）をクリアした" },
-    { id: "st2_clear", icon: "🏙️", title: "屋上の決闘者", desc: "STAGE 2（バズーカ衣装）をクリアした" },
-    { id: "all_clear", icon: "👑", title: "伝説のヒーロー", desc: "STAGE 3の皇帝ちびっこギャングを撃破した" },
-    { id: "bridge_drop", icon: "🌉", title: "マリオ級の大逆転", desc: "要塞の橋落としスイッチでボスを撃退した" },
-    { id: "boss_rush", icon: "🔥", title: "ボスラッシュ完全制覇", desc: "ボスラッシュモードをクリアした" },
+    { id: "w1_clear", icon: "🌴", title: "南国ワールド制覇", desc: "WORLD 1（ST3 ストリート衣装）をクリアした" },
+    { id: "w2_clear", icon: "☁️", title: "天空＆屋上制覇", desc: "WORLD 2（ST6 黄金コート衣装）をクリアした" },
+    { id: "w3_clear", icon: "❄️", title: "氷の洞窟制覇", desc: "WORLD 3（ST9 黒スーツ強化）をクリアした" },
+    { id: "all_clear", icon: "👑", title: "伝説のサラリーマン", desc: "全12ステージ完全制覇＆皇帝撃破！" },
+    { id: "bridge_drop", icon: "🌉", title: "マリオ級の大逆転", desc: "ST12の橋落としスイッチでボスを撃退した" },
+    { id: "skateboard", icon: "🛹", title: "冒険島スケボー名人", desc: "スケートボードに乗って疾走した" },
     { id: "combo_10", icon: "⚡", title: "コンボマスター", desc: "10コンボ以上を達成した" },
     { id: "super_blast", icon: "🌟", title: "ギャングバスター！", desc: "必殺技「ギャングバスター」を発動した" },
     { id: "hip_drop", icon: "☄️", title: "流星ヒップドロップ", desc: "空中ヒップドロップで敵を撃破した" },
-    { id: "medal_3", icon: "🏅", title: "トレジャーハンター", desc: "隠しギャングメダルを3枚以上集めた" },
-    { id: "medal_all", icon: "🏆", title: "メダルコンプリート", desc: "全9枚の隠しギャングメダルを集めた" },
+    { id: "medal_6", icon: "🏅", title: "トレジャーハンター", desc: "隠しギャングメダルを6枚以上集めた" },
     { id: "shop_buyer", icon: "🛒", title: "武装強化完了", desc: "コインショップで強化アイテムを購入した" },
   ];
 
   const RANK_ORDER = { "-": 0, B: 1, A: 2, S: 3, SS: 4 };
 
+  function makeEmptyStages() {
+    const stages = {};
+    for (let i = 1; i <= TOTAL_STAGES; i++) {
+      stages[i] = { cleared: false, bestScore: 0, bestTime: null, bestRank: "-", medals: [false, false, false] };
+    }
+    return stages;
+  }
+
   function createDefaultData() {
     return {
-      version: 2,
+      version: 3,
       highScore: 0,
       walletCoins: 0,
       totalCoinsEarned: 0,
       totalEnemiesDefeated: 0,
       totalBossesDefeated: 0,
       maxCombo: 0,
-      stages: {
-        1: { cleared: false, bestScore: 0, bestTime: null, bestRank: "-", medals: [false, false, false] },
-        2: { cleared: false, bestScore: 0, bestTime: null, bestRank: "-", medals: [false, false, false] },
-        3: { cleared: false, bestScore: 0, bestTime: null, bestRank: "-", medals: [false, false, false] },
-      },
-      bossRush: {
-        cleared: false,
-        bestScore: 0,
-        bestTime: null,
-        bestRank: "-",
-      },
+      stages: makeEmptyStages(),
       upgrades: {
         hp: 0,
         charge: 0,
@@ -118,30 +117,30 @@
   function load() {
     const def = createDefaultData();
     try {
-      const raw = window.localStorage.getItem(SAVE_KEY);
+      const raw = window.localStorage.getItem(SAVE_KEY) || window.localStorage.getItem("chibikko_gang_v2_save");
       if (!raw) {
         data = def;
         return data;
       }
       const parsed = JSON.parse(raw);
+      const stages = makeEmptyStages();
+      for (let i = 1; i <= TOTAL_STAGES; i++) {
+        if (parsed.stages && parsed.stages[i]) {
+          stages[i] = { ...stages[i], ...parsed.stages[i] };
+        }
+        if (!Array.isArray(stages[i].medals) || stages[i].medals.length !== 3) {
+          stages[i].medals = [false, false, false];
+        }
+      }
       data = {
         ...def,
         ...parsed,
-        stages: {
-          1: { ...def.stages[1], ...(parsed.stages && parsed.stages[1]) },
-          2: { ...def.stages[2], ...(parsed.stages && parsed.stages[2]) },
-          3: { ...def.stages[3], ...(parsed.stages && parsed.stages[3]) },
-        },
-        bossRush: { ...def.bossRush, ...(parsed.bossRush || {}) },
+        version: 3,
+        stages,
         upgrades: { ...def.upgrades, ...(parsed.upgrades || {}) },
         achievements: { ...(parsed.achievements || {}) },
         settings: { ...def.settings, ...(parsed.settings || {}) },
       };
-      [1, 2, 3].forEach((n) => {
-        if (!Array.isArray(data.stages[n].medals) || data.stages[n].medals.length !== 3) {
-          data.stages[n].medals = [false, false, false];
-        }
-      });
     } catch (_) {
       data = def;
     }
@@ -195,20 +194,18 @@
     if (!st || medalIdx < 0 || medalIdx > 2) return false;
     const isNew = !st.medals[medalIdx];
     st.medals[medalIdx] = true;
-    const total = getTotalMedals();
-    if (total >= 3) unlockAchievement("medal_3");
-    if (total >= 9) unlockAchievement("medal_all");
+    if (getTotalMedals() >= 6) unlockAchievement("medal_6");
     save();
     return isNew;
   }
 
   function getTotalMedals() {
     let count = 0;
-    [1, 2, 3].forEach((n) => {
+    for (let n = 1; n <= TOTAL_STAGES; n++) {
       data.stages[n].medals.forEach((m) => {
         if (m) count++;
       });
-    });
+    }
     return count;
   }
 
@@ -221,20 +218,10 @@
     if ((RANK_ORDER[rank] || 0) > (RANK_ORDER[st.bestRank] || 0)) st.bestRank = rank;
     if (score > data.highScore) data.highScore = score;
 
-    if (stageNum === 1) unlockAchievement("st1_clear");
-    if (stageNum === 2) unlockAchievement("st2_clear");
-    if (stageNum === 3) unlockAchievement("all_clear");
-    save();
-  }
-
-  function recordBossRushClear(score, clearTime, rank) {
-    const br = data.bossRush;
-    br.cleared = true;
-    if (score > br.bestScore) br.bestScore = score;
-    if (br.bestTime === null || clearTime < br.bestTime) br.bestTime = clearTime;
-    if ((RANK_ORDER[rank] || 0) > (RANK_ORDER[br.bestRank] || 0)) br.bestRank = rank;
-    if (score > data.highScore) data.highScore = score;
-    unlockAchievement("boss_rush");
+    if (stageNum === 3) unlockAchievement("w1_clear");
+    if (stageNum === 6) unlockAchievement("w2_clear");
+    if (stageNum === 9) unlockAchievement("w3_clear");
+    if (stageNum === 12) unlockAchievement("all_clear");
     save();
   }
 
@@ -285,14 +272,10 @@
     save();
   }
 
-  function resetAll() {
-    data = createDefaultData();
-    save();
-  }
-
   load();
 
   window.SAVE_MANAGER = {
+    TOTAL_STAGES,
     SHOP_ITEMS,
     ACHIEVEMENTS,
     load,
@@ -306,13 +289,11 @@
     collectMedal,
     getTotalMedals,
     recordStageClear,
-    recordBossRushClear,
     getUpgradeLevel,
     getUpgradeCost,
     buyUpgrade,
     unlockAchievement,
     onAchievementUnlock,
     updateSettings,
-    resetAll,
   };
 })();
