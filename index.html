@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>ちびっこギャングをやっつけろ！ - v3.0 全12ステージ＆ファミコン風アクション</title>
+  <title>ちびっこギャングをやっつけろ！ - v4.0 全12ステージ＆超リアル3Dアクション</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -19,14 +19,14 @@
         <span id="render-mode-badge" class="mode-pill" title="3D素材の読み込み状態">✨ 3D</span>
       </div>
       <div class="header-actions">
-        <button id="btn-toggle-fc-pc" class="icon-btn" type="button" title="PC画面でのファミコンパッド表示切替">
-          🕹️ FCパッド
+        <button id="btn-toggle-fc-pc" class="icon-btn" type="button" title="PC画面での仮想パッド表示切替">
+          🕹️ パッド
         </button>
         <button id="btn-fullscreen-pc" class="icon-btn" type="button" title="全画面表示の切り替え">
           ⛶ 全画面
         </button>
         <button id="btn-control-mode" class="icon-btn accent-toggle" type="button" title="タッチパッド配置を切り替え">
-          🎮 両手FC
+          🎮 両手パッド
         </button>
         <button id="btn-mute" class="icon-btn" type="button" title="音のオン・オフを切り替え">
           🔊 ON
@@ -53,39 +53,34 @@
       <div id="toast-msg" class="toast-msg" aria-live="polite"></div>
 
       <!-- =========================================================
-           ファミコン（FC）風マルチタッチ・コントローラーUI
-           左：十字キー（◀▶▲▼） / 中央：SELECT・START / 右：DASH・必殺 ＋ B・Aボタン
+           スマホ最適化・マルチタッチ仮想ゲームパッドUI
+           左：バーチャルアナログスティック（スライド＆タップ対応）
+           中央：武器切替・ポーズ / 右：DASH・必殺 ＋ B・Aボタン
            ========================================================= -->
-      <div id="touch-controls" class="touch-controls fc-controller mode-dual hidden">
-        <!-- 左側：ファミコン十字キー（D-PAD） -->
+      <div id="touch-controls" class="touch-controls mobile-pad mode-dual hidden">
+        <!-- 左側：スマホ用バーチャル・アナログスティック（スライド＆タップ両対応） -->
         <div id="pad-move" class="touch-cluster left-cluster">
-          <div class="fc-dpad-plate">
-            <div class="fc-dpad-cross" aria-label="十字キー">
-              <button id="touch-up" data-touch-action="up" class="touch-btn fc-dpad-arm fc-up" type="button" aria-label="上">▲</button>
-              <button id="touch-left" data-touch-action="left" class="touch-btn fc-dpad-arm fc-left" type="button" aria-label="左">◀</button>
-              <div class="fc-dpad-center" aria-hidden="true"></div>
-              <button id="touch-right" data-touch-action="right" class="touch-btn fc-dpad-arm fc-right" type="button" aria-label="右">▶</button>
-              <button id="touch-down" data-touch-action="down" class="touch-btn fc-dpad-arm fc-down" type="button" aria-label="下（しゃがみ・急降下）">▼</button>
+          <div id="vjoy-zone" class="vjoy-zone" aria-label="移動バーチャルパッド（左右移動・真下でしゃがみ/急降下）">
+            <div id="vjoy-base" class="vjoy-base">
+              <span class="vjoy-dir vjoy-dir-left" id="vjoy-dir-left" aria-hidden="true">◀</span>
+              <span class="vjoy-dir vjoy-dir-right" id="vjoy-dir-right" aria-hidden="true">▶</span>
+              <span class="vjoy-dir vjoy-dir-down" id="vjoy-dir-down" aria-hidden="true">▼</span>
+              <div class="vjoy-crosshair" aria-hidden="true"></div>
+              <div id="vjoy-knob" class="vjoy-knob" aria-hidden="true"></div>
             </div>
-            <span class="fc-plate-tag">CONTROL PAD</span>
+            <span class="vjoy-hint" aria-hidden="true">SLIDE / TAP</span>
           </div>
         </div>
 
-        <!-- 中央下：ファミコン風 SELECT / START -->
+        <!-- 中央下：武器切替 / ポーズ -->
         <div id="pad-center" class="fc-center-cluster">
           <div class="fc-mid-pills">
-            <div class="fc-pill-wrap">
-              <button id="touch-select" data-touch-action="weapon" class="touch-btn fc-pill-btn" type="button" aria-label="武器切替"></button>
-              <span class="fc-pill-label">SELECT</span>
-            </div>
-            <div class="fc-pill-wrap">
-              <button id="touch-start" class="touch-btn fc-pill-btn" type="button" aria-label="ポーズ"></button>
-              <span class="fc-pill-label">START</span>
-            </div>
+            <button id="touch-select" data-touch-action="weapon" class="touch-btn fc-pill-btn" type="button" aria-label="武器切替">🔫 武器</button>
+            <button id="touch-start" class="touch-btn fc-pill-btn" type="button" aria-label="ポーズ">⏸ ポーズ</button>
           </div>
         </div>
 
-        <!-- 右側：ダッシュ＆必殺 ＋ ファミコン風 B・Aボタン -->
+        <!-- 右側：ダッシュ＆必殺 ＋ 親指エルゴノミクス B・Aボタン -->
         <div id="pad-action" class="touch-cluster right-cluster">
           <div class="compact-row compact-only">
             <button id="touch-hand-swap" class="touch-btn mini-btn" type="button" title="片手パッドを左右入れ替え">⇄左右</button>
@@ -99,19 +94,19 @@
             <button id="touch-dash" data-touch-action="dash" class="touch-btn fc-aux-btn fc-dash-btn" type="button" aria-label="無敵ダッシュ">⚡ DASH</button>
           </div>
 
-          <div class="fc-ab-plate">
+          <div class="fc-ab-plate pad-ab-cluster">
             <div class="fc-ab-row">
-              <div class="fc-btn-unit">
+              <div class="fc-btn-unit pad-unit-b">
                 <button id="touch-shoot" data-touch-action="shoot" class="touch-btn fc-ab-btn fc-b-btn" type="button" aria-label="Bボタン：ショット・長押しチャージ">
                   <span class="fc-ab-glyph">B</span>
+                  <span class="fc-ab-sub">攻撃/溜</span>
                 </button>
-                <span class="fc-ab-caption">B 攻撃/溜</span>
               </div>
-              <div class="fc-btn-unit">
+              <div class="fc-btn-unit pad-unit-a">
                 <button id="touch-jump" data-touch-action="jump" class="touch-btn fc-ab-btn fc-a-btn" type="button" aria-label="Aボタン：ジャンプ・2段ジャンプ">
                   <span class="fc-ab-glyph">A</span>
+                  <span class="fc-ab-sub">ジャンプ</span>
                 </button>
-                <span class="fc-ab-caption">A ジャンプ</span>
               </div>
             </div>
           </div>
@@ -177,7 +172,7 @@
                 <div class="selector-row">
                   <span class="selector-label">操作</span>
                   <div class="segmented" id="control-selector">
-                    <button class="seg-btn active" data-ctrl="dual" type="button">🎮 FC両手</button>
+                    <button class="seg-btn active" data-ctrl="dual" type="button">🎮 両手パッド</button>
                     <button class="seg-btn" data-ctrl="compact" type="button">👍 片手</button>
                   </div>
                 </div>

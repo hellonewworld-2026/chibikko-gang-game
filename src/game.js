@@ -132,10 +132,12 @@
   const elClearCombo = document.getElementById("clear-combo");
   const elClearRank = document.getElementById("clear-rank");
 
-  const touchUp = document.getElementById("touch-up");
-  const touchDown = document.getElementById("touch-down");
-  const touchLeft = document.getElementById("touch-left");
-  const touchRight = document.getElementById("touch-right");
+  const vjoyZone = document.getElementById("vjoy-zone");
+  const vjoyBase = document.getElementById("vjoy-base");
+  const vjoyKnob = document.getElementById("vjoy-knob");
+  const vjoyDirLeft = document.getElementById("vjoy-dir-left");
+  const vjoyDirRight = document.getElementById("vjoy-dir-right");
+  const vjoyDirDown = document.getElementById("vjoy-dir-down");
   const touchLeftCompact = document.getElementById("touch-left-compact");
   const touchDownCompact = document.getElementById("touch-down-compact");
   const touchRightCompact = document.getElementById("touch-right-compact");
@@ -337,7 +339,7 @@
     document.querySelectorAll("#control-selector .seg-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.ctrl === settings.controlMode);
     });
-    if (btnControlMode) btnControlMode.textContent = settings.controlMode === "compact" ? "👍 片手FC" : "🎮 両手FC";
+    if (btnControlMode) btnControlMode.textContent = settings.controlMode === "compact" ? "👍 片手" : "🎮 両手パッド";
     if (btnMobilePad) btnMobilePad.textContent = settings.controlMode === "compact" ? "👍" : "🎮";
     if (btnToggleFcPc) btnToggleFcPc.classList.toggle("accent-toggle", settings.showFcPadOnPc);
     elTouchControls.classList.toggle("mode-dual", settings.controlMode === "dual");
@@ -557,19 +559,100 @@
   const touchActionButtons = Array.from(document.querySelectorAll("[data-touch-action]"));
   let lastTouchTimestamp = 0;
 
+  const vjoyState = {
+    touchId: null,
+    mouseActive: false,
+    left: false,
+    right: false,
+    down: false,
+  };
+
   function isPointNearElement(x, y, el, pad = 10) {
     if (!el || el.offsetParent === null) return false;
     const r = el.getBoundingClientRect();
     return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
   }
 
+  function applyVirtualJoystickVisuals(kx, ky, active) {
+    if (vjoyKnob) {
+      vjoyKnob.classList.toggle("dragging", active);
+      vjoyKnob.style.transform = `translate3d(${kx.toFixed(1)}px, ${ky.toFixed(1)}px, 0)`;
+    }
+    if (vjoyBase) vjoyBase.classList.toggle("active", active);
+    if (vjoyDirLeft) vjoyDirLeft.classList.toggle("active", vjoyState.left);
+    if (vjoyDirRight) vjoyDirRight.classList.toggle("active", vjoyState.right);
+    if (vjoyDirDown) vjoyDirDown.classList.toggle("active", vjoyState.down);
+  }
+
+  function resetVirtualJoystick() {
+    vjoyState.touchId = null;
+    vjoyState.mouseActive = false;
+    vjoyState.left = false;
+    vjoyState.right = false;
+    vjoyState.down = false;
+    applyVirtualJoystickVisuals(0, 0, false);
+  }
+
+  function updateVirtualJoystickFromPoint(clientX, clientY) {
+    if (!vjoyBase || vjoyBase.offsetParent === null) {
+      resetVirtualJoystick();
+      return;
+    }
+    const r = vjoyBase.getBoundingClientRect();
+    const cx = r.left + r.width * 0.5;
+    const cy = r.top + r.height * 0.5;
+    const maxRadius = Math.max(26, r.width * 0.34);
+
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    const clampedDist = Math.min(dist, maxRadius);
+    const angle = Math.atan2(dy, dx);
+    const kx = dist > 0.5 ? Math.cos(angle) * clampedDist : 0;
+    const ky = dist > 0.5 ? Math.sin(angle) * clampedDist : 0;
+
+    // 横スクロール特化判定：左右は広く機敏に、下（急降下/しゃがみ）は真下倒し込み時のみ発動して誤爆防止
+    const deadX = 10;
+    const isDown = dy >= 28 && dy > Math.abs(dx) * 1.15;
+    const isLeft = !isDown && dx <= -deadX;
+    const isRight = !isDown && dx >= deadX;
+
+    vjoyState.left = isLeft;
+    vjoyState.right = isRight;
+    vjoyState.down = isDown;
+    applyVirtualJoystickVisuals(kx, ky, true);
+  }
+
   function syncTouches(touchList) {
     let leftActive = false, rightActive = false, upActive = false, downActive = false;
     let shootActive = false, jumpActive = false, dashActive = false, superActive = false, weaponActive = false;
+
+    // 1. バーチャルジョイスティック担当の指を追跡（円の外へ出ても離すまで継続）
+    if (vjoyState.touchId !== null) {
+      let foundJoyTouch = null;
+      for (let i = 0; i < touchList.length; i++) {
+        if (touchList[i].identifier === vjoyState.touchId) {
+          foundJoyTouch = touchList[i];
+          break;
+        }
+      }
+      if (foundJoyTouch) {
+        updateVirtualJoystickFromPoint(foundJoyTouch.clientX, foundJoyTouch.clientY);
+      } else {
+        resetVirtualJoystick();
+      }
+    }
+
+    if (vjoyState.left) leftActive = true;
+    if (vjoyState.right) rightActive = true;
+    if (vjoyState.down) downActive = true;
+
+    // 2. ジョイスティック以外の指でアクションボタン＆片手モード方向ボタンを判定
     for (let i = 0; i < touchList.length; i++) {
       const t = touchList[i];
+      if (vjoyState.touchId !== null && t.identifier === vjoyState.touchId) continue;
       for (const btn of touchActionButtons) {
-        if (isPointNearElement(t.clientX, t.clientY, btn, 10)) {
+        if (isPointNearElement(t.clientX, t.clientY, btn, 12)) {
           const act = btn.dataset.touchAction;
           if (act === "left") leftActive = true;
           else if (act === "right") rightActive = true;
@@ -583,6 +666,7 @@
         }
       }
     }
+
     if (downActive && !touchHold.down) downJustPressed = true;
     if (touchHold.jump && !jumpActive && heldJumpCodes.size === 0) jumpJustReleased = true;
     touchHold.left = leftActive; touchHold.right = rightActive; touchHold.up = upActive;
@@ -602,15 +686,20 @@
   elTouchControls.addEventListener("touchstart", (e) => {
     lastTouchTimestamp = performance.now();
     if (e.target.closest("#touch-hand-swap, #touch-start")) return;
-    if (!e.target.closest(".touch-btn, .fc-dpad-plate, .fc-ab-plate, .fc-mid-pills, .fc-right-aux-row")) return;
+    if (!e.target.closest(".touch-btn, .vjoy-zone, .fc-ab-plate, .fc-mid-pills, .fc-right-aux-row")) return;
     e.preventDefault();
     window.soundManager.init();
     for (let i = 0; i < e.changedTouches.length; i++) {
       const t = e.changedTouches[i];
-      if (isPointNearElement(t.clientX, t.clientY, touchJump, 12) || isPointNearElement(t.clientX, t.clientY, touchUp, 10)) jumpBufferTimer = 0.13;
-      if (isPointNearElement(t.clientX, t.clientY, touchDash, 12)) dashPressedQueue = true;
-      if (isPointNearElement(t.clientX, t.clientY, touchSuper, 12)) superPressedQueue = true;
-      if (isPointNearElement(t.clientX, t.clientY, touchSelect, 10)) weaponSwitchQueue = true;
+      if (vjoyState.touchId === null && isPointNearElement(t.clientX, t.clientY, vjoyZone, 18)) {
+        vjoyState.touchId = t.identifier;
+        updateVirtualJoystickFromPoint(t.clientX, t.clientY);
+        continue;
+      }
+      if (isPointNearElement(t.clientX, t.clientY, touchJump, 14)) jumpBufferTimer = 0.13;
+      if (isPointNearElement(t.clientX, t.clientY, touchDash, 14)) dashPressedQueue = true;
+      if (isPointNearElement(t.clientX, t.clientY, touchSuper, 14)) superPressedQueue = true;
+      if (isPointNearElement(t.clientX, t.clientY, touchSelect, 12)) weaponSwitchQueue = true;
     }
     syncTouches(e.touches);
   }, { passive: false });
@@ -624,11 +713,49 @@
 
   const handleTouchEnd = (e) => {
     lastTouchTimestamp = performance.now();
-    if (e.target.closest("#touch-hand-swap, #touch-start")) return;
+    if (e.target.closest("#touch-hand-swap, #touch-start") && vjoyState.touchId === null) return;
     syncTouches(e.touches);
   };
   elTouchControls.addEventListener("touchend", handleTouchEnd, { passive: false });
   elTouchControls.addEventListener("touchcancel", handleTouchEnd, { passive: false });
+
+  // PC マウスドラッグでもバーチャルジョイスティックを操作可能にする
+  function syncMouseJoystickToHold() {
+    if (vjoyState.down && !touchHold.down) downJustPressed = true;
+    touchHold.left = vjoyState.left;
+    touchHold.right = vjoyState.right;
+    touchHold.down = vjoyState.down;
+  }
+
+  if (vjoyZone) {
+    vjoyZone.addEventListener("mousedown", (e) => {
+      if (performance.now() - lastTouchTimestamp < 600) return;
+      e.preventDefault();
+      window.soundManager.init();
+      vjoyState.mouseActive = true;
+      updateVirtualJoystickFromPoint(e.clientX, e.clientY);
+      syncMouseJoystickToHold();
+    });
+  }
+
+  window.addEventListener("mousemove", (e) => {
+    if (!vjoyState.mouseActive) return;
+    updateVirtualJoystickFromPoint(e.clientX, e.clientY);
+    syncMouseJoystickToHold();
+  });
+
+  const releaseMouseJoystick = () => {
+    if (!vjoyState.mouseActive) return;
+    resetVirtualJoystick();
+    touchHold.left = false;
+    touchHold.right = false;
+    touchHold.down = false;
+  };
+  window.addEventListener("mouseup", releaseMouseJoystick);
+  window.addEventListener("blur", () => {
+    resetVirtualJoystick();
+    touchHold.left = touchHold.right = touchHold.up = touchHold.down = touchHold.shoot = touchHold.jump = false;
+  });
 
   function bindMouseFallback(el, prop, isTap = false) {
     if (!el) return;
@@ -658,10 +785,6 @@
     el.addEventListener("mouseleave", release);
   }
 
-  bindMouseFallback(touchUp, "up");
-  bindMouseFallback(touchDown, "down");
-  bindMouseFallback(touchLeft, "left");
-  bindMouseFallback(touchRight, "right");
   bindMouseFallback(touchLeftCompact, "left");
   bindMouseFallback(touchDownCompact, "down");
   bindMouseFallback(touchRightCompact, "right");
@@ -895,6 +1018,7 @@
 
     keys.left = keys.right = keys.up = keys.down = keys.shoot = false;
     heldJumpCodes.clear();
+    resetVirtualJoystick();
     touchHold.left = touchHold.right = touchHold.up = touchHold.down = touchHold.shoot = touchHold.jump = false;
     jumpBufferTimer = 0; jumpJustReleased = false;
     dashPressedQueue = superPressedQueue = weaponSwitchQueue = downJustPressed = false;
@@ -912,7 +1036,11 @@
   function closeSubModal() { if (state.prevOverlayMode === "stageclear") { state.mode = "stageclear"; showOverlay("stageclear"); } else returnToTitle(); }
 
   function setPaused(paused) {
-    if (paused && state.mode === "playing") { state.mode = "paused"; showOverlay("pause"); window.soundManager.stopBgm(false); }
+    if (paused && state.mode === "playing") {
+      resetVirtualJoystick();
+      touchHold.left = touchHold.right = touchHold.up = touchHold.down = touchHold.shoot = touchHold.jump = false;
+      state.mode = "paused"; showOverlay("pause"); window.soundManager.stopBgm(false);
+    }
     else if (!paused && state.mode === "paused") {
       state.mode = "playing"; showOverlay(null);
       if (state.player && state.player.starTimer > 0) window.soundManager.startBgm("star");
@@ -921,7 +1049,11 @@
     }
   }
 
-  function returnToTitle() { state.mode = "title"; window.soundManager.stopBgm(true); refreshTitleStatsUI(); showOverlay("title"); }
+  function returnToTitle() {
+    resetVirtualJoystick();
+    touchHold.left = touchHold.right = touchHold.up = touchHold.down = touchHold.shoot = touchHold.jump = false;
+    state.mode = "title"; window.soundManager.stopBgm(true); refreshTitleStatsUI(); showOverlay("title");
+  }
 
   function triggerBossEncounter() {
     const arena = state.stage.bossArena;
