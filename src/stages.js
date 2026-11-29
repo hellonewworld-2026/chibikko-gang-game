@@ -13,17 +13,17 @@
     easy: {
       key: "easy", label: "EASY", badgeColor: "#38ef7d",
       playerHp: 8, enemySpeedMul: 0.78, bulletSpeedMul: 0.75, shootIntervalMul: 1.35,
-      bossHp: 40, bossSpeedMul: 0.82, switchUnlockRatio: 0.65, pitDamage: 1, coinsForHeal: 20, scoreMul: 0.8,
+      bossHp: 40, bossSpeedMul: 0.82, switchUnlockRatio: 0.65, pitDamage: 1, coinsForHeal: 15, scoreMul: 0.8,
     },
     normal: {
       key: "normal", label: "NORMAL", badgeColor: "#ffd447",
       playerHp: 6, enemySpeedMul: 1.0, bulletSpeedMul: 1.0, shootIntervalMul: 1.0,
-      bossHp: 58, bossSpeedMul: 1.0, switchUnlockRatio: 0.5, pitDamage: 1, coinsForHeal: 30, scoreMul: 1.0,
+      bossHp: 58, bossSpeedMul: 1.0, switchUnlockRatio: 0.5, pitDamage: 1, coinsForHeal: 20, scoreMul: 1.0,
     },
     hard: {
       key: "hard", label: "HARD", badgeColor: "#ff3e7f",
       playerHp: 4, enemySpeedMul: 1.25, bulletSpeedMul: 1.3, shootIntervalMul: 0.75,
-      bossHp: 82, bossSpeedMul: 1.24, switchUnlockRatio: 0.35, pitDamage: 2, coinsForHeal: 40, scoreMul: 1.5,
+      bossHp: 82, bossSpeedMul: 1.24, switchUnlockRatio: 0.35, pitDamage: 2, coinsForHeal: 25, scoreMul: 1.5,
     },
   };
 
@@ -79,21 +79,21 @@
   };
 
   const STAGE_CATALOG = [
-    { id: 1,  world: 1, code: "1-1", name: "STAGE 1：高層オフィスフロア",     shortName: "1-1 オフィス", theme: "office",     bgm: "office",     bossProfile: null,         tag: "🏢 オフィス＆クレーマー幹部" },
-    { id: 2,  world: 1, code: "1-2", name: "STAGE 2：残業サーバー＆連絡通路", shortName: "1-2 サーバー", theme: "office",     bgm: "office",     bossProfile: null,         tag: "⚡ 電流＆高速スケーター兵" },
-    { id: 3,  world: 1, code: "1-3", name: "STAGE 3：オフィス最上階フロント", shortName: "1-3 ボス戦",   theme: "office",     bgm: "office",     bossProfile: "street",     tag: "🔫 BOSS：レザー衣装" },
+    { id: 1,  world: 1, code: "1-1", name: "STAGE 1：高層オフィスフロア",     shortName: "1-1 オフィス", theme: "office",     bgm: "stage01", bossProfile: null,         tag: "🏢 オフィス＆クレーマー幹部" },
+    { id: 2,  world: 1, code: "1-2", name: "STAGE 2：残業サーバー＆連絡通路", shortName: "1-2 サーバー", theme: "office",     bgm: "stage02", bossProfile: null,         tag: "⚡ 電流＆高速スケーター兵" },
+    { id: 3,  world: 1, code: "1-3", name: "STAGE 3：オフィス最上階フロント", shortName: "1-3 ボス戦",   theme: "office",     bgm: "stage03", bossProfile: "street",     tag: "🔫 BOSS：レザー衣装" },
 
-    { id: 4,  world: 2, code: "2-1", name: "STAGE 4：水道工事現場パイプライン", shortName: "2-1 水道工事", theme: "waterworks", bgm: "waterworks", bossProfile: null,         tag: "🚧 高圧水柱＆配管ギャング" },
-    { id: 5,  world: 2, code: "2-2", name: "STAGE 5：青空クラウド高架水道橋", shortName: "2-2 天空橋",   theme: "sky",        bgm: "sky",        bossProfile: null,         tag: "☁️ 跳ねる雲＆青空アスレチック" },
-    { id: 6,  world: 2, code: "2-3", name: "STAGE 6：夕焼け貯水タンク屋上",   shortName: "2-3 ボス戦",   theme: "waterworks", bgm: "waterworks", bossProfile: "rooftop",    tag: "🚀 BOSS：黄金コート" },
+    { id: 4,  world: 2, code: "2-1", name: "STAGE 4：水道工事現場パイプライン", shortName: "2-1 水道工事", theme: "waterworks", bgm: "stage04", bossProfile: null,         tag: "🚧 高圧水柱＆配管ギャング" },
+    { id: 5,  world: 2, code: "2-2", name: "STAGE 5：青空クラウド高架水道橋", shortName: "2-2 天空橋",   theme: "sky",        bgm: "stage05", bossProfile: null,         tag: "☁️ 跳ねる雲＆青空アスレチック" },
+    { id: 6,  world: 2, code: "2-3", name: "STAGE 6：夕焼け貯水タンク屋上",   shortName: "2-3 ボス戦",   theme: "waterworks", bgm: "stage06", bossProfile: "rooftop",    tag: "🚀 BOSS：黄金コート" },
 
-    { id: 7,  world: 3, code: "3-1", name: "STAGE 7：南国ジャングル海岸",     shortName: "3-1 南国",     theme: "jungle",     bgm: "jungle",     bossProfile: null,         tag: "🌴 冒険島フルーツ＆転がる大岩" },
-    { id: 8,  world: 3, code: "3-2", name: "STAGE 8：氷の地下貯水洞窟",       shortName: "3-2 氷洞",     theme: "ice",        bgm: "ice",        bossProfile: null,         tag: "🧊 ツルツル氷床＆配管敵" },
-    { id: 9,  world: 3, code: "3-3", name: "STAGE 9：氷結地下神殿の強襲",     shortName: "3-3 ボス戦",   theme: "ice",        bgm: "ice",        bossProfile: "suit_elite", tag: "💼 BOSS：黒スーツ親分" },
+    { id: 7,  world: 3, code: "3-1", name: "STAGE 7：南国ジャングル海岸",     shortName: "3-1 南国",     theme: "jungle",     bgm: "stage07", bossProfile: null,         tag: "🌴 冒険島フルーツ＆転がる大岩" },
+    { id: 8,  world: 3, code: "3-2", name: "STAGE 8：氷の地下貯水洞窟",       shortName: "3-2 氷洞",     theme: "ice",        bgm: "stage08", bossProfile: null,         tag: "🧊 ツルツル氷床＆配管敵" },
+    { id: 9,  world: 3, code: "3-3", name: "STAGE 9：氷結地下神殿の強襲",     shortName: "3-3 ボス戦",   theme: "ice",        bgm: "stage09", bossProfile: "suit_elite", tag: "💼 BOSS：黒スーツ親分" },
 
-    { id: 10, world: 4, code: "4-1", name: "STAGE 10：灼熱マグマ工事区域",    shortName: "4-1 火山",     theme: "castle",     bgm: "castle",     bossProfile: null,         tag: "🌋 溶岩＆火山弾＆強敵総出演" },
-    { id: 11, world: 4, code: "4-2", name: "STAGE 11：鉄鎖の要塞回廊",        shortName: "4-2 要塞",     theme: "castle",     bgm: "castle",     bossProfile: null,         tag: "🔥 回転ファイア＆電流トラップ" },
-    { id: 12, world: 4, code: "4-3", name: "STAGE 12：皇帝要塞・最終決戦",    shortName: "4-3 最終戦",   theme: "castle",     bgm: "castle",     bossProfile: "emperor",    tag: "👑 FINAL：皇帝アーマー変身" },
+    { id: 10, world: 4, code: "4-1", name: "STAGE 10：灼熱マグマ工事区域",    shortName: "4-1 火山",     theme: "castle",     bgm: "stage10", bossProfile: null,         tag: "🌋 溶岩＆火山弾＆強敵総出演" },
+    { id: 11, world: 4, code: "4-2", name: "STAGE 11：鉄鎖の要塞回廊",        shortName: "4-2 要塞",     theme: "castle",     bgm: "stage11", bossProfile: null,         tag: "🔥 回転ファイア＆電流トラップ" },
+    { id: 12, world: 4, code: "4-3", name: "STAGE 12：皇帝要塞・最終決戦",    shortName: "4-3 最終戦",   theme: "castle",     bgm: "stage12", bossProfile: "emperor",    tag: "👑 FINAL：皇帝アーマー変身" },
   ];
 
   function coinRow(startX, y, count, spacing = 36) {
@@ -166,7 +166,7 @@
       { x: 300, y: 336, kind: "brick", reward: "coin" },
       { x: 340, y: 336, kind: "question", reward: "weapon_spread" }
     );
-    coins.push(...coinRow(180, 412, 3));
+    coins.push(...coinRow(180, 412, 2));
     fruits.push({ x: 430, y: 392, kind: FRUIT_KINDS[(num + 0) % 4] });
 
     // --- SECTION 1 (520..1580) ---
@@ -177,7 +177,7 @@
     );
     medals.push({ index: 0, x: 1065, y: 152 });
     blocks.push({ x: 1055, y: 112, kind: "question", reward: num % 2 === 1 ? "star" : "heart" });
-    coins.push(...coinRow(1015, 178, 4));
+    coins.push(...coinRow(1035, 178, 2));
     fruits.push({ x: 830, y: 248, kind: FRUIT_KINDS[(num + 1) % 4] });
 
     pipes.push({ x: 690, w: 58, h: 72, hasPlant: theme !== "office" || sub >= 2, period: 3.3, phase: 0.2 });
@@ -195,7 +195,7 @@
     }
     if (theme === "castle") enemies.push(mkFire(1300, 0.0));
     springs.push({ x: 1140, y: GROUND_Y - 22 });
-    coins.push(...coinArc(1210, 305, 5, 190, 68));
+    coins.push(...coinArc(1230, 305, 3, 150, 62));
 
     // テーマに合わせた敵バリエーション
     if (theme === "office") enemies.push(mkExec(600, 480, 670), mkShield(950, 820, 1110));
@@ -217,7 +217,7 @@
     pits.push({ x1: 2220, x2: 2440 + world * 14 });
     platforms.push({ x: 2265, y: 344, w: 124, h: 22, type: theme === "sky" ? "cloud" : platType, moveY: 46, speed: 1.8 + world * 0.1 });
     if (theme === "castle") enemies.push(mkFire(2330, 1.1));
-    coins.push(...coinArc(2220, 296, 5, 220, 74));
+    coins.push(...coinArc(2245, 296, 3, 170, 68));
     enemies.push(mkDrone(1810, 210), theme === "office" || theme === "sky" ? mkSkater(2080, 2000, 2200) : mkGrunt(2110, 2005, 2195));
 
     const cp1 = 2640;
@@ -248,7 +248,7 @@
     platforms.push({ x: 3555, y: 342, w: 132, h: 22, type: theme === "sky" ? "cloud" : platType, moveX: 56, speed: 1.65 + world * 0.1 });
     medals.push({ index: 1, x: 3600, y: 196 });
     if (theme === "castle") enemies.push(mkFire(3615, 0.7));
-    coins.push(...coinArc(3500, 286, 6, 250, 78));
+    coins.push(...coinArc(3535, 286, 3, 180, 72));
     enemies.push(
       theme === "waterworks" || theme === "ice" ? mkPlumber(3080, 2940, 3360) : mkExec(3080, 2940, 3360),
       mkDrone(3420, 198),
@@ -284,7 +284,7 @@
       { x: 4808, y: 320, w: 108, h: 22 }
     );
     springs.push({ x: 4585, y: GROUND_Y - 22 });
-    coins.push(...coinArc(4650, 282, 6, 260, 82));
+    coins.push(...coinArc(4690, 282, 3, 180, 74));
     enemies.push(mkSkater(4180, 4010, 4430), mkBomber(4355, 270 - 48), mkDrone(4740, 190));
 
     const cp2 = 5020;
@@ -312,7 +312,7 @@
     );
     if (theme === "castle") enemies.push(mkFire(5880, 1.8));
     springs.push({ x: 5685, y: GROUND_Y - 22 });
-    coins.push(...coinArc(5750, 278, 6, 260, 84));
+    coins.push(...coinArc(5790, 278, 3, 180, 76));
     enemies.push(
       theme === "office" ? mkExec(5310, 5140, 5600) : theme === "waterworks" ? mkPlumber(5310, 5140, 5600) : mkShield(5310, 5140, 5600),
       mkDrone(5580, 185)
@@ -349,11 +349,11 @@
         { x: arenaStartX + 615, y: 342, w: 145, h: 22, type: theme === "sky" ? "cloud" : platType },
         ...makeStairs(7480, 4, 58, 44, 1)
       );
-      coins.push(...coinArc(7680, 248, 5, 170, 65));
+      coins.push(...coinArc(7700, 248, 3, 130, 58));
     } else {
       pipes.push({ x: 6140, w: 58, h: 74, hasPlant: true, period: 3.1, phase: 0.7 });
       platforms.push(...makeStairs(6320, 4, 58, 44, 1));
-      coins.push(...coinArc(6520, 248, 5, 170, 65));
+      coins.push(...coinArc(6540, 248, 3, 130, 58));
     }
 
     return {

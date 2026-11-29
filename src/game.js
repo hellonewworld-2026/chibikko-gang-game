@@ -71,16 +71,13 @@
   const btnDismissRotate = document.getElementById("btn-dismiss-rotate");
   const btnToggleFcPc = document.getElementById("btn-toggle-fc-pc");
   const btnFullscreenPc = document.getElementById("btn-fullscreen-pc");
-  const btnControlMode = document.getElementById("btn-control-mode");
   const btnMute = document.getElementById("btn-mute");
   const btnPause = document.getElementById("btn-pause");
   const btnMobileFs = document.getElementById("btn-mobile-fs");
-  const btnMobilePad = document.getElementById("btn-mobile-pad");
   const btnMobileMute = document.getElementById("btn-mobile-mute");
   const btnMobilePause = document.getElementById("btn-mobile-pause");
 
   const elTitleHighscore = document.getElementById("title-highscore");
-  const elTitleWallet = document.getElementById("title-wallet");
   const elTitleMedals = document.getElementById("title-medals");
   const elTitleHeroImg = document.getElementById("title-hero-img");
   const elTitleBossImg = document.getElementById("title-boss-img");
@@ -96,7 +93,6 @@
   const elAchievementsGrid = document.getElementById("achievements-grid");
 
   const btnStartStory = document.getElementById("btn-start-story");
-  const btnOpenShop = document.getElementById("btn-open-shop");
   const btnOpenRecords = document.getElementById("btn-open-records");
   const btnCloseShop = document.getElementById("btn-close-shop");
   const btnCloseRecords = document.getElementById("btn-close-records");
@@ -138,16 +134,11 @@
   const vjoyDirLeft = document.getElementById("vjoy-dir-left");
   const vjoyDirRight = document.getElementById("vjoy-dir-right");
   const vjoyDirDown = document.getElementById("vjoy-dir-down");
-  const touchLeftCompact = document.getElementById("touch-left-compact");
-  const touchDownCompact = document.getElementById("touch-down-compact");
-  const touchRightCompact = document.getElementById("touch-right-compact");
   const touchJump = document.getElementById("touch-jump");
   const touchShoot = document.getElementById("touch-shoot");
-  const touchDash = document.getElementById("touch-dash");
   const touchSuper = document.getElementById("touch-super");
   const touchSelect = document.getElementById("touch-select");
   const touchStart = document.getElementById("touch-start");
-  const touchHandSwap = document.getElementById("touch-hand-swap");
 
   // =========================================================
   // 画像素材読み込み（2主人公・全8敵・4衣装ボス・Blender 3D素材）
@@ -312,8 +303,6 @@
   const settings = {
     heroId: savedSettings.heroId === "waterworks" ? "waterworks" : "salaryman",
     difficulty: savedSettings.difficulty || "normal",
-    controlMode: savedSettings.controlMode || "dual",
-    leftHanded: !!savedSettings.leftHanded,
     showFcPadOnPc: true,
     selectedWorld: 1,
   };
@@ -336,15 +325,7 @@
     document.querySelectorAll("#difficulty-selector .seg-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.diff === settings.difficulty);
     });
-    document.querySelectorAll("#control-selector .seg-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.ctrl === settings.controlMode);
-    });
-    if (btnControlMode) btnControlMode.textContent = settings.controlMode === "compact" ? "👍 片手" : "🎮 両手パッド";
-    if (btnMobilePad) btnMobilePad.textContent = settings.controlMode === "compact" ? "👍" : "🎮";
     if (btnToggleFcPc) btnToggleFcPc.classList.toggle("accent-toggle", settings.showFcPadOnPc);
-    elTouchControls.classList.toggle("mode-dual", settings.controlMode === "dual");
-    elTouchControls.classList.toggle("mode-compact", settings.controlMode === "compact");
-    elTouchControls.classList.toggle("left-handed", settings.leftHanded);
     elTouchControls.classList.toggle("pc-hidden", !settings.showFcPadOnPc && !window.matchMedia("(pointer: coarse)").matches);
   }
 
@@ -440,7 +421,6 @@
   function refreshTitleStatsUI() {
     const d = SAVE.getData();
     if (elTitleHighscore) elTitleHighscore.textContent = d.highScore.toLocaleString();
-    if (elTitleWallet) elTitleWallet.textContent = d.walletCoins.toLocaleString();
     if (elTitleMedals) elTitleMedals.textContent = `${SAVE.getTotalMedals()} / ${TOTAL_STAGES * 3}`;
     renderWorldStageCards(settings.selectedWorld || 1);
   }
@@ -510,7 +490,6 @@
   const touchHold = { left: false, right: false, up: false, down: false, shoot: false, jump: false };
   let jumpBufferTimer = 0;
   let jumpJustReleased = false;
-  let dashPressedQueue = false;
   let superPressedQueue = false;
   let weaponSwitchQueue = false;
   let downJustPressed = false;
@@ -538,7 +517,6 @@
 
     if (!e.repeat) {
       if (jumpKeyCodes.has(e.code)) { heldJumpCodes.add(e.code); jumpBufferTimer = 0.13; }
-      if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyX" || e.code === "KeyK") dashPressedQueue = true;
       if (e.code === "KeyQ" || e.code === "KeyC") weaponSwitchQueue = true;
       if (e.code === "KeyE") superPressedQueue = true;
     }
@@ -625,7 +603,7 @@
 
   function syncTouches(touchList) {
     let leftActive = false, rightActive = false, upActive = false, downActive = false;
-    let shootActive = false, jumpActive = false, dashActive = false, superActive = false, weaponActive = false;
+    let shootActive = false, jumpActive = false, superActive = false, weaponActive = false;
 
     // 1. バーチャルジョイスティック担当の指を追跡（円の外へ出ても離すまで継続）
     if (vjoyState.touchId !== null) {
@@ -647,20 +625,15 @@
     if (vjoyState.right) rightActive = true;
     if (vjoyState.down) downActive = true;
 
-    // 2. ジョイスティック以外の指でアクションボタン＆片手モード方向ボタンを判定
+    // 2. ジョイスティック以外の指でアクションボタンを判定
     for (let i = 0; i < touchList.length; i++) {
       const t = touchList[i];
       if (vjoyState.touchId !== null && t.identifier === vjoyState.touchId) continue;
       for (const btn of touchActionButtons) {
         if (isPointNearElement(t.clientX, t.clientY, btn, 12)) {
           const act = btn.dataset.touchAction;
-          if (act === "left") leftActive = true;
-          else if (act === "right") rightActive = true;
-          else if (act === "up") upActive = true;
-          else if (act === "down") downActive = true;
-          else if (act === "shoot") shootActive = true;
+          if (act === "shoot") shootActive = true;
           else if (act === "jump") jumpActive = true;
-          else if (act === "dash") dashActive = true;
           else if (act === "super") superActive = true;
           else if (act === "weapon") weaponActive = true;
         }
@@ -675,17 +648,15 @@
     for (const btn of touchActionButtons) {
       const act = btn.dataset.touchAction;
       const pressed =
-        (act === "left" && leftActive) || (act === "right" && rightActive) ||
-        (act === "up" && upActive) || (act === "down" && downActive) ||
         (act === "shoot" && shootActive) || (act === "jump" && jumpActive) ||
-        (act === "dash" && dashActive) || (act === "super" && superActive) || (act === "weapon" && weaponActive);
+        (act === "super" && superActive) || (act === "weapon" && weaponActive);
       btn.classList.toggle("pressed", pressed);
     }
   }
 
   elTouchControls.addEventListener("touchstart", (e) => {
     lastTouchTimestamp = performance.now();
-    if (e.target.closest("#touch-hand-swap, #touch-start")) return;
+    if (e.target.closest("#touch-start")) return;
     if (!e.target.closest(".touch-btn, .vjoy-zone, .fc-ab-plate, .fc-mid-pills, .fc-right-aux-row")) return;
     e.preventDefault();
     window.soundManager.init();
@@ -697,7 +668,6 @@
         continue;
       }
       if (isPointNearElement(t.clientX, t.clientY, touchJump, 14)) jumpBufferTimer = 0.13;
-      if (isPointNearElement(t.clientX, t.clientY, touchDash, 14)) dashPressedQueue = true;
       if (isPointNearElement(t.clientX, t.clientY, touchSuper, 14)) superPressedQueue = true;
       if (isPointNearElement(t.clientX, t.clientY, touchSelect, 12)) weaponSwitchQueue = true;
     }
@@ -706,14 +676,14 @@
 
   elTouchControls.addEventListener("touchmove", (e) => {
     lastTouchTimestamp = performance.now();
-    if (e.target.closest("#touch-hand-swap, #touch-start") || e.touches.length === 0) return;
+    if (e.target.closest("#touch-start") || e.touches.length === 0) return;
     e.preventDefault();
     syncTouches(e.touches);
   }, { passive: false });
 
   const handleTouchEnd = (e) => {
     lastTouchTimestamp = performance.now();
-    if (e.target.closest("#touch-hand-swap, #touch-start") && vjoyState.touchId === null) return;
+    if (e.target.closest("#touch-start") && vjoyState.touchId === null) return;
     syncTouches(e.touches);
   };
   elTouchControls.addEventListener("touchend", handleTouchEnd, { passive: false });
@@ -764,13 +734,11 @@
       e.preventDefault(); window.soundManager.init(); el.classList.add("pressed");
       if (isTap) {
         if (prop === "jump") { touchHold.jump = true; jumpBufferTimer = 0.13; }
-        if (prop === "dash") dashPressedQueue = true;
         if (prop === "super") superPressedQueue = true;
         if (prop === "weapon") weaponSwitchQueue = true;
       } else {
         if (prop === "down" && !touchHold.down) downJustPressed = true;
         touchHold[prop] = true;
-        if (prop === "up") jumpBufferTimer = 0.13;
       }
     });
     const release = () => {
@@ -785,17 +753,12 @@
     el.addEventListener("mouseleave", release);
   }
 
-  bindMouseFallback(touchLeftCompact, "left");
-  bindMouseFallback(touchDownCompact, "down");
-  bindMouseFallback(touchRightCompact, "right");
   bindMouseFallback(touchShoot, "shoot");
   bindMouseFallback(touchJump, "jump", true);
-  bindMouseFallback(touchDash, "dash", true);
   bindMouseFallback(touchSuper, "super", true);
   bindMouseFallback(touchSelect, "weapon", true);
 
   if (touchStart) touchStart.addEventListener("click", (e) => { e.stopPropagation(); if (state.mode === "playing") setPaused(true); else if (state.mode === "paused") setPaused(false); });
-  if (touchHandSwap) touchHandSwap.addEventListener("click", (e) => { e.stopPropagation(); settings.leftHanded = !settings.leftHanded; SAVE.updateSettings({ leftHanded: settings.leftHanded }); syncSettingsUI(); });
 
   const weatherDrops = Array.from({ length: 64 }, (_, i) => ({
     x: (i * 97) % VIEW_W, y: (i * 53) % GROUND_Y, len: 8 + (i % 4) * 4, speed: 380 + (i % 5) * 65, phase: i * 0.6,
@@ -908,7 +871,7 @@
     const diff = getDiff();
     const maxHp = diff.playerHp + SAVE.getUpgradeLevel("hp");
     const hasStarter = SAVE.getUpgradeLevel("startWeapons") > 0;
-    const unlocked = carryWeapons ? [...carryWeapons] : hasStarter ? ["slot0", "slot1", "slot2"] : ["slot0"];
+    const unlocked = hasStarter ? ["slot0", "slot1", "slot2"] : carryWeapons ? [...carryWeapons] : ["slot0"];
 
     return {
       heroId: settings.heroId,
@@ -919,7 +882,7 @@
       shootCooldown: 0, chargeTime: 0, chargeReadyPlayed: false,
       weapons: unlocked,
       weapon: carrySelected && unlocked.includes(carrySelected) ? carrySelected : unlocked[0],
-      dashTimer: 0, dashCooldown: 0, invulnTimer: 0, starTimer: 0,
+      invulnTimer: 0, starTimer: 0,
       animTime: 0, muzzleFlash: 0, lastSafeX: startX, lastSafeY: GROUND_Y - 56,
     };
   }
@@ -971,6 +934,7 @@
     const { fromCheckpoint = false, resetCampaign = false } = options;
     window.soundManager.init();
     if (resetCampaign) {
+      SAVE.resetRunProgress();
       state.score = 0; state.coins = 0; state.fruitsEaten = 0; state.coinsTowardHeal = 0;
       state.totalTime = 0; state.combo = 0; state.maxCombo = 0; state.superGauge = 0;
     }
@@ -1021,7 +985,7 @@
     resetVirtualJoystick();
     touchHold.left = touchHold.right = touchHold.up = touchHold.down = touchHold.shoot = touchHold.jump = false;
     jumpBufferTimer = 0; jumpJustReleased = false;
-    dashPressedQueue = superPressedQueue = weaponSwitchQueue = downJustPressed = false;
+    superPressedQueue = weaponSwitchQueue = downJustPressed = false;
     prevShootHeld = false;
 
     if (touchSuper) touchSuper.classList.toggle("ready", state.superGauge >= 100);
@@ -1052,6 +1016,7 @@
   function returnToTitle() {
     resetVirtualJoystick();
     touchHold.left = touchHold.right = touchHold.up = touchHold.down = touchHold.shoot = touchHold.jump = false;
+    SAVE.resetRunProgress();
     state.mode = "title"; window.soundManager.stopBgm(true); refreshTitleStatsUI(); showOverlay("title");
   }
 
@@ -1105,15 +1070,14 @@
     const diff = getDiff();
     const medalsFound = state.medalsList.filter((m) => m.collected || m.alreadyOwned).length;
     const rank = computeRank(state.player.hp, state.player.maxHp, medalsFound);
-    SAVE.addWalletCoins(50);
     if (state.bossClearBySwitch) SAVE.unlockAchievement("bridge_drop");
     SAVE.recordStageClear(12, state.score, state.stageTime, rank, state.player.heroId);
 
     if (elClearEyebrow) elClearEyebrow.textContent = "ALL 12 STAGES COMPLETE!";
     if (elClearTitle) elClearTitle.textContent = "🎉 全12ステージ完全制覇！";
     elClearMsg.textContent = state.bossClearBySwitch
-      ? `溶岩つり橋を落として皇帝ちびっこギャングを撃退！${getHeroProfile().name}の大逆転勝利！（報酬 +50🪙）`
-      : `皇帝アーマーのちびっこギャングを正面から完全撃破！${getHeroProfile().name}は伝説のヒーローだ！（報酬 +50🪙）`;
+      ? `溶岩つり橋を落として皇帝ちびっこギャングを撃退！${getHeroProfile().name}の大逆転勝利！`
+      : `皇帝アーマーのちびっこギャングを正面から完全撃破！${getHeroProfile().name}は伝説のヒーローだ！`;
     elClearDiff.textContent = diff.label; elClearScore.textContent = state.score.toLocaleString();
     elClearTime.textContent = formatTime(state.totalTime);
     if (elClearCombo) elClearCombo.textContent = String(state.maxCombo);
@@ -1409,12 +1373,10 @@
   // --- プレイヤー更新（雲・動くリフトでの硬直バグ完全修正版！） ---
   function updatePlayer(dt) {
     const p = state.player, diff = getDiff();
-    const dashCdMax = Math.max(0.38, 0.8 - SAVE.getUpgradeLevel("dash") * 0.14);
     const chargeNeeded = Math.max(0.36, 0.78 - SAVE.getUpgradeLevel("charge") * 0.14);
 
     p.animTime += dt;
     if (p.shootCooldown > 0) p.shootCooldown -= dt;
-    if (p.dashCooldown > 0) p.dashCooldown -= dt;
     if (p.invulnTimer > 0) p.invulnTimer -= dt;
     if (p.muzzleFlash > 0) p.muzzleFlash -= dt;
     if (jumpBufferTimer > 0) jumpBufferTimer = Math.max(0, jumpBufferTimer - dt);
@@ -1441,19 +1403,9 @@
       p.y += p.standingPlatform.dy || 0;
     }
 
-    if (dashPressedQueue) {
-      dashPressedQueue = false;
-      if (p.dashCooldown <= 0 && p.dashTimer <= 0) {
-        p.dashTimer = 0.2; p.dashCooldown = dashCdMax; p.invulnTimer = Math.max(p.invulnTimer, 0.26);
-        p.hipDropping = false; p.vy = 0;
-        window.soundManager.playDash();
-        spawnParticles(p.x + p.w / 2, p.y + p.h / 2, "#38e8ff", 9, 180, 4);
-      }
-    }
-
     if (downJustPressed) {
       downJustPressed = false;
-      if (!p.onGround && !p.hipDropping && p.dashTimer <= 0 && p.y < GROUND_Y - p.h - 24) {
+      if (!p.onGround && !p.hipDropping && p.y < GROUND_Y - p.h - 24) {
         p.hipDropping = true; p.hipDropWindup = 0.08; p.vx = 0; p.vy = -80;
         window.soundManager.playHipDrop();
         spawnParticles(p.x + p.w / 2, p.y + p.h / 2, "#38e8ff", 8, 160, 4);
@@ -1467,9 +1419,6 @@
       p.crouching = false;
       if (p.hipDropWindup > 0) { p.hipDropWindup -= dt; p.vy = 0; p.vx = 0; }
       else { p.vx = 0; p.vy = 980; state.afterimages.push({ x: p.x, y: p.y, w: p.w, h: p.h, life: 0.14, maxLife: 0.14, color: "255, 212, 71" }); }
-    } else if (p.dashTimer > 0) {
-      p.crouching = false; p.dashTimer -= dt; p.vx = p.facing * 700; p.vy = 0;
-      state.afterimages.push({ x: p.x, y: p.y, w: p.w, h: p.h, life: 0.16, maxLife: 0.16, color: "56, 232, 255" });
     } else {
       const goLeft = keys.left || touchHold.left;
       const goRight = keys.right || touchHold.right;
@@ -1760,10 +1709,11 @@
       m.phase += dt * 3.8;
       if (rectsOverlap(p, m)) {
         m.collected = true; const isNew = SAVE.collectMedal(state.stageNum, m.index);
-        SAVE.addWalletCoins(15); addCombo(2); addSuperGauge(25);
+        const medalCoins = isNew ? 5 : 2;
+        SAVE.addWalletCoins(medalCoins); addCombo(2); addSuperGauge(25);
         addScore(1500, m.x + 17, m.y - 10, "#ffd447"); window.soundManager.playMedal(); triggerFlash("#ffd447", 0.14);
         spawnParticles(m.x + 17, m.y + 17, "#ffd447", 24, 280, 5);
-        spawnFloatingText(m.x + 17, m.y - 26, isNew ? "🏅 隠しメダル発見! +15🪙" : "🏅 MEDAL BONUS!", "#ffd447");
+        spawnFloatingText(m.x + 17, m.y - 26, isNew ? `🏅 隠しメダル発見! +${medalCoins}🪙` : `🏅 MEDAL BONUS! +${medalCoins}🪙`, "#ffd447");
       }
     }
     for (let i = state.items.length - 1; i >= 0; i--) {
@@ -2141,7 +2091,7 @@
     spawnParticles(hitX, hitY, heavy ? "#ffd447" : "#38e8ff", heavy ? 12 : 6, 200, 4);
     if (b.hp <= 0) {
       b.defeated = true; state.bossDefeatTimer = state.stage.bossArena && state.stage.bossArena.isMidBoss ? 1.8 : 2.2;
-      state.enemyBullets = []; SAVE.recordBossDefeat(); SAVE.addWalletCoins(20); addScore(3500);
+      state.enemyBullets = []; SAVE.recordBossDefeat(); SAVE.addWalletCoins(10); addScore(3500);
       b.vx = b.facing * -180; b.vy = -420; setBossSpeech(b.profile.defeatSpeech, 2.2);
       addShake(14, 0.6); triggerFlash("#ffd447", 0.25); triggerHitstop(0.08);
       window.soundManager.playEnemyDefeat(); spawnParticles(b.x + b.w / 2, b.y + b.h / 2, "#ffd447", 38, 360, 6);
@@ -2931,7 +2881,7 @@
   }
 
   function drawPlayer(p) {
-    if (p.invulnTimer > 0 && p.dashTimer <= 0 && p.starTimer <= 0 && state.superBeamTimer <= 0 && Math.floor(p.invulnTimer * 18) % 2 === 0) return;
+    if (p.invulnTimer > 0 && p.starTimer <= 0 && state.superBeamTimer <= 0 && Math.floor(p.invulnTimer * 18) % 2 === 0) return;
     const hero = getHeroProfile();
     const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
     const running = Math.abs(p.vx) > 25 && p.onGround;
@@ -3196,7 +3146,6 @@
   function drawHUD() {
     const p = state.player, b = state.boss, diff = getDiff(), hero = getHeroProfile();
     const wInfo = hero.weapons[p.weapon] || hero.weapons.slot0;
-    const dashCdMax = Math.max(0.38, 0.8 - SAVE.getUpgradeLevel("dash") * 0.14);
 
     ctx.save();
     const hpPanelW = Math.max(252, 34 + p.maxHp * 20);
@@ -3207,10 +3156,11 @@
     ctx.fillText(`${hero.hudLabel} [${diff.label}] ${wInfo.icon}${wInfo.name}`, 20, 25);
     for (let i = 0; i < p.maxHp; i++) drawHeartShape(28 + i * 20, 41, 7.2, i < p.hp ? "#ff3e7f" : "rgba(255,255,255,0.16)");
 
-    const dashReady = clamp(1 - p.dashCooldown / dashCdMax, 0, 1);
-    ctx.fillStyle = "rgba(255,255,255,0.14)"; ctx.fillRect(20, 56, hpPanelW - 20, 5);
-    ctx.fillStyle = p.starTimer > 0 ? "#ffd447" : dashReady >= 1 ? "#38e8ff" : "#5e7aa8";
-    ctx.fillRect(20, 56, (hpPanelW - 20) * (p.starTimer > 0 ? p.starTimer / 8.0 : dashReady), 5);
+    if (p.starTimer > 0) {
+      ctx.fillStyle = "rgba(255,255,255,0.14)"; ctx.fillRect(20, 56, hpPanelW - 20, 5);
+      ctx.fillStyle = "#ffd447";
+      ctx.fillRect(20, 56, (hpPanelW - 20) * clamp(p.starTimer / 8.0, 0, 1), 5);
+    }
 
     ctx.fillStyle = "rgba(255,255,255,0.14)"; ctx.fillRect(20, 67, hpPanelW - 20, 8);
     const superGrad = ctx.createLinearGradient(20, 0, hpPanelW, 0);
@@ -3226,9 +3176,9 @@
     ctx.textAlign = "right";
     ctx.fillStyle = "#ffd447"; ctx.font = "900 15px sans-serif"; ctx.fillText(`SCORE ${state.score.toLocaleString()}`, VIEW_W - 20, 29);
     ctx.fillStyle = "#ffe58f"; ctx.font = "bold 11.5px sans-serif";
-    ctx.fillText(`🪙 ${state.coins}  🏅${state.medalsList.filter((m) => m.collected || m.alreadyOwned).length}/3  ⏱ ${formatTime(state.totalTime)}`, VIEW_W - 20, 49);
+    ctx.fillText(`🪙 ${SAVE.getData().walletCoins}  🏅${state.medalsList.filter((m) => m.collected || m.alreadyOwned).length}/3  ⏱ ${formatTime(state.totalTime)}`, VIEW_W - 20, 49);
     if (state.combo >= 2) { ctx.fillStyle = "#38ef7d"; ctx.font = "900 12.5px sans-serif"; ctx.fillText(`⚡ ${state.combo} COMBO!`, VIEW_W - 20, 68); }
-    else { ctx.fillStyle = "#9eb0d6"; ctx.font = "bold 10.5px sans-serif"; ctx.fillText(`SELECT: 武器切替 (${p.weapons.length}種)`, VIEW_W - 20, 68); }
+    else { ctx.fillStyle = "#9eb0d6"; ctx.font = "bold 10.5px sans-serif"; ctx.fillText(`🔫 武器切替 (${p.weapons.length}種)`, VIEW_W - 20, 68); }
     ctx.textAlign = "left";
 
     if (b && b.active) {
@@ -3278,11 +3228,6 @@
     btn.addEventListener("click", () => { settings.difficulty = btn.dataset.diff; SAVE.updateSettings({ difficulty: settings.difficulty }); syncSettingsUI(); });
   });
 
-  document.querySelectorAll("#control-selector .seg-btn").forEach((btn) => {
-    btn.addEventListener("click", () => { settings.controlMode = btn.dataset.ctrl; SAVE.updateSettings({ controlMode: settings.controlMode }); syncSettingsUI(); });
-  });
-
-  const handleToggleControlMode = () => { settings.controlMode = settings.controlMode === "dual" ? "compact" : "dual"; SAVE.updateSettings({ controlMode: settings.controlMode }); syncSettingsUI(); };
   const handleTogglePause = () => { if (state.mode === "playing") setPaused(true); else if (state.mode === "paused") setPaused(false); };
   const handleToggleMute = () => {
     const muted = window.soundManager.toggleMute(); SAVE.updateSettings({ muted });
@@ -3293,8 +3238,6 @@
   if (btnToggleFcPc) btnToggleFcPc.addEventListener("click", () => { settings.showFcPadOnPc = !settings.showFcPadOnPc; syncSettingsUI(); });
   if (btnFullscreenPc) btnFullscreenPc.addEventListener("click", toggleFullscreen);
   if (btnMobileFs) btnMobileFs.addEventListener("click", toggleFullscreen);
-  if (btnControlMode) btnControlMode.addEventListener("click", handleToggleControlMode);
-  if (btnMobilePad) btnMobilePad.addEventListener("click", handleToggleControlMode);
   if (btnPause) btnPause.addEventListener("click", handleTogglePause);
   if (btnMobilePause) btnMobilePause.addEventListener("click", handleTogglePause);
   if (btnMute) btnMute.addEventListener("click", handleToggleMute);
@@ -3302,7 +3245,6 @@
   if (btnDismissRotate && elRotateOverlay) btnDismissRotate.addEventListener("click", () => elRotateOverlay.classList.add("dismissed"));
 
   btnStartStory.addEventListener("click", () => startCampaign(1));
-  if (btnOpenShop) btnOpenShop.addEventListener("click", () => openShop("title"));
   if (btnOpenRecords) btnOpenRecords.addEventListener("click", openRecords);
   if (btnCloseShop) btnCloseShop.addEventListener("click", closeSubModal);
   if (btnCloseRecords) btnCloseRecords.addEventListener("click", closeSubModal);
