@@ -121,6 +121,10 @@
     data.upgrades = makeEmptyUpgrades();
   }
 
+  function setWalletCoins(amount) {
+    data.walletCoins = Math.max(0, Math.floor(Number(amount) || 0));
+  }
+
   function addWalletCoins(amount) {
     if (amount <= 0) return;
     data.walletCoins += amount;
@@ -219,7 +223,7 @@
 
   window.SAVE_MANAGER = {
     TOTAL_STAGES, SHOP_ITEMS, ACHIEVEMENTS, load, save, getData,
-    resetRunProgress, addWalletCoins, recordScore, recordCombo, recordEnemyDefeat, recordBossDefeat,
+    resetRunProgress, setWalletCoins, addWalletCoins, recordScore, recordCombo, recordEnemyDefeat, recordBossDefeat,
     collectMedal, getTotalMedals, recordStageClear, getUpgradeLevel, getUpgradeCost,
     buyUpgrade, unlockAchievement, onAchievementUnlock, updateSettings,
   };
