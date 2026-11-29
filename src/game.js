@@ -771,6 +771,7 @@
     mode: "title", prevOverlayMode: "title",
     stageNum: 1, stage: null,
     totalTime: 0, stageTime: 0, score: 0, coins: 0, fruitsEaten: 0, coinsTowardHeal: 0,
+    stageStartWalletCoins: 0, checkpointWalletCoins: 0,
     combo: 0, maxCombo: 0, comboTimer: 0,
     superGauge: 0, superBeamTimer: 0, superBeamTick: 0,
     hitstopTimer: 0, screenFlash: 0, screenFlashColor: "#ffffff",
@@ -931,12 +932,21 @@
   }
 
   function loadStage(stageNum, options = {}) {
-    const { fromCheckpoint = false, resetCampaign = false } = options;
+    const { fromCheckpoint = false, resetCampaign = false, isRestart = false } = options;
     window.soundManager.init();
     if (resetCampaign) {
       SAVE.resetRunProgress();
+      state.stageStartWalletCoins = 0;
+      state.checkpointWalletCoins = 0;
       state.score = 0; state.coins = 0; state.fruitsEaten = 0; state.coinsTowardHeal = 0;
       state.totalTime = 0; state.combo = 0; state.maxCombo = 0; state.superGauge = 0;
+    } else if (fromCheckpoint && state.activeCheckpointX !== null) {
+      SAVE.setWalletCoins(state.checkpointWalletCoins);
+    } else if (isRestart) {
+      SAVE.setWalletCoins(state.stageStartWalletCoins);
+    } else {
+      state.stageStartWalletCoins = SAVE.getData().walletCoins;
+      state.checkpointWalletCoins = state.stageStartWalletCoins;
     }
 
     state.stageNum = clamp(stageNum, 1, TOTAL_STAGES);
@@ -950,9 +960,13 @@
     state.bridgeCollapsed = false; state.bridgeCollapseProgress = 0;
     state.switchUnlocked = false; state.bossDefeatTimer = 0; state.bossClearBySwitch = false;
 
-    if (!fromCheckpoint) { state.activeCheckpointX = null; state.reachedCheckpoints = new Set(); }
+    if (!fromCheckpoint) {
+      state.activeCheckpointX = null;
+      state.reachedCheckpoints = new Set();
+      state.checkpointWalletCoins = state.stageStartWalletCoins;
+    }
     const startX = fromCheckpoint && state.activeCheckpointX !== null ? state.activeCheckpointX : 80;
-    const prevHp = !resetCampaign && !fromCheckpoint && state.player ? Math.min(getDiff().playerHp + SAVE.getUpgradeLevel("hp"), state.player.hp + 2) : null;
+    const prevHp = !resetCampaign && !fromCheckpoint && !isRestart && state.player ? Math.min(getDiff().playerHp + SAVE.getUpgradeLevel("hp"), state.player.hp + 2) : null;
     const carryWeapons = !resetCampaign && state.player && state.player.heroId === settings.heroId ? state.player.weapons : null;
     const carrySelected = !resetCampaign && state.player && state.player.heroId === settings.heroId ? state.player.weapon : null;
 
@@ -970,10 +984,11 @@
     state.fruitsList = (state.stage.fruits || []).map((f, i) => ({ ...f, w: 28, h: 28, collected: false, phase: i * 0.9 }));
     state.blocks = state.stage.blocks.map((bl) => ({ ...bl, w: 38, h: 38, used: false, bumpY: 0 }));
     state.springs = state.stage.springs.map((sp) => ({ x: sp.x, y: sp.y, w: 36, h: 22, compress: 0 }));
-    state.coinsList = state.stage.coins.map((c, i) => ({ x: c.x, y: c.y, w: 22, h: 22, collected: false, phase: i * 0.4 }));
+    const cpLimitX = fromCheckpoint && state.activeCheckpointX !== null ? state.activeCheckpointX : -1;
+    state.coinsList = state.stage.coins.map((c, i) => ({ x: c.x, y: c.y, w: 22, h: 22, collected: cpLimitX > 0 && c.x < cpLimitX, phase: i * 0.4 }));
 
     const savedMedals = SAVE.getData().stages[state.stageNum].medals;
-    state.medalsList = (state.stage.medals || []).map((m) => ({ ...m, w: 34, h: 34, collected: false, alreadyOwned: !!savedMedals[m.index], phase: m.index * 1.4 }));
+    state.medalsList = (state.stage.medals || []).map((m) => ({ ...m, w: 34, h: 34, collected: cpLimitX > 0 && m.x < cpLimitX, alreadyOwned: !!savedMedals[m.index], phase: m.index * 1.4 }));
     state.enemies = state.stage.enemies.map(instantiateEnemy);
     state.boss = state.stage.bossArena ? createBoss(state.stage.bossArena) : null;
 
@@ -990,7 +1005,8 @@
 
     if (touchSuper) touchSuper.classList.toggle("ready", state.superGauge >= 100);
     showOverlay(null); syncSettingsUI();
-    window.soundManager.startBgm(state.stage.bgm);
+    window.soundManager.setBgmBoost(false);
+    window.soundManager.startBgm(state.stage.bgm, { restart: true });
     const bgmTitle = window.soundManager.getStageTrackTitle ? window.soundManager.getStageTrackTitle(state.stage.bgm) : null;
     if (bgmTitle) showToast(`🎵 BGM：${bgmTitle}`);
   }
@@ -999,7 +1015,12 @@
   function goToNextStage() { const next = state.stageNum + 1; if (next <= TOTAL_STAGES) loadStage(next, { resetCampaign: false }); else returnToTitle(); }
   function openShop(fromMode = "title") { state.prevOverlayMode = fromMode; state.mode = "shop"; renderShopModal(); showOverlay("shop"); }
   function openRecords() { state.prevOverlayMode = "title"; state.mode = "records"; renderRecordsModal(); showOverlay("records"); }
-  function closeSubModal() { if (state.prevOverlayMode === "stageclear") { state.mode = "stageclear"; showOverlay("stageclear"); } else returnToTitle(); }
+  function closeSubModal() {
+    if (state.prevOverlayMode === "stageclear") {
+      if (elStageclearCoins) elStageclearCoins.textContent = SAVE.getData().walletCoins.toLocaleString();
+      state.mode = "stageclear"; showOverlay("stageclear");
+    } else returnToTitle();
+  }
 
   function setPaused(paused) {
     if (paused && state.mode === "playing") {
@@ -1009,9 +1030,9 @@
     }
     else if (!paused && state.mode === "paused") {
       state.mode = "playing"; showOverlay(null);
-      if (state.player && state.player.starTimer > 0) window.soundManager.startBgm("star");
-      else if (state.arenaLocked && state.boss) window.soundManager.startBgm("boss");
-      else window.soundManager.startBgm(state.stage.bgm);
+      window.soundManager.setBgmBoost(!!(state.player && state.player.starTimer > 0));
+      if (state.arenaLocked && state.boss && state.warningTimer <= 0) window.soundManager.startBgm("boss", { restart: false });
+      else if (!state.arenaLocked || state.midBossCleared) window.soundManager.startBgm(state.stage.bgm, { restart: false });
     }
   }
 
@@ -1048,7 +1069,7 @@
     elStageclearTitle.textContent = `🏁 ${state.stage.name} クリア！`;
     elStageclearMsg.textContent = nextMeta ? `ゴールボーナス +${poleBonus}！次は「${nextMeta.name}」だ！` : `ゴールボーナス +${poleBonus}！`;
     elStageclearScore.textContent = state.score.toLocaleString();
-    elStageclearCoins.textContent = state.coins.toString();
+    elStageclearCoins.textContent = SAVE.getData().walletCoins.toLocaleString();
     if (elStageclearMedals) elStageclearMedals.textContent = `${medalsFound} / 3`;
     if (elStageclearRank) elStageclearRank.textContent = rank;
     showOverlay("stageclear");
@@ -1104,7 +1125,10 @@
     if (state.shakeTimer > 0) { state.shakeTimer = Math.max(0, state.shakeTimer - dt); if (state.shakeTimer === 0) state.shakePower = 0; }
     if (state.warningTimer > 0) {
       state.warningTimer = Math.max(0, state.warningTimer - dt);
-      if (state.warningTimer === 0 && state.player.starTimer <= 0 && state.boss) window.soundManager.startBgm("boss");
+      if (state.warningTimer === 0 && state.boss) {
+        window.soundManager.startBgm("boss", { restart: true });
+        window.soundManager.setBgmBoost(state.player && state.player.starTimer > 0);
+      }
     }
     if (state.bridgeCollapsed && state.bridgeCollapseProgress < 1) state.bridgeCollapseProgress = Math.min(1, state.bridgeCollapseProgress + dt * 1.4);
 
@@ -1389,7 +1413,7 @@
     if (p.starTimer > 0) {
       p.starTimer = Math.max(0, p.starTimer - dt);
       if (Math.random() < 0.5) spawnParticles(p.x + Math.random() * p.w, p.y + Math.random() * p.h, "#ffd447", 1, 80, 4);
-      if (p.starTimer === 0) window.soundManager.startBgm(state.arenaLocked && state.boss ? "boss" : state.stage.bgm);
+      if (p.starTimer === 0) window.soundManager.setBgmBoost(false);
     }
 
     if (state.goalAnimating) {
@@ -1575,13 +1599,18 @@
       p.hp = Math.max(0, p.hp - diff.pitDamage); p.hipDropping = false;
       addShake(9, 0.25); window.soundManager.playPlayerDamage();
       if (p.hp <= 0) { triggerGameOver(isLava ? "要塞の燃えるネオン溶岩に落ちてしまった！" : "谷間へ落下してしまった！"); return; }
-      p.x = p.lastSafeX; p.y = p.lastSafeY - 30; p.vx = 0; p.vy = -260; p.invulnTimer = 1.6;
+      let safeX = p.lastSafeX;
+      if (state.arenaLocked && state.stage.bossArena) {
+        safeX = clamp(safeX, state.stage.bossArena.startX + 40, state.stage.bossArena.startX + VIEW_W - 80);
+      }
+      p.x = safeX; p.y = p.lastSafeY - 30; p.vx = 0; p.vy = -260; p.invulnTimer = 1.6;
       spawnFloatingText(p.x + p.w / 2, p.y, isLava ? "アチチ！復帰" : "復帰！", "#ff7a3e");
     }
 
     for (const cpX of state.stage.checkpoints || []) {
       if (!state.reachedCheckpoints.has(cpX) && p.x >= cpX) {
         state.reachedCheckpoints.add(cpX); state.activeCheckpointX = cpX;
+        state.checkpointWalletCoins = SAVE.getData().walletCoins;
         window.soundManager.playCheckpoint();
         spawnParticles(cpX, GROUND_Y - 70, "#ffd447", 20, 240, 5);
         spawnFloatingText(cpX, GROUND_Y - 95, "🚩 CHECKPOINT!", "#38ef7d");
@@ -1726,7 +1755,7 @@
           window.soundManager.playHeal(); spawnParticles(it.x + 13, it.y + 13, "#ff5fa2", 14, 200, 4);
           spawnFloatingText(it.x + 13, it.y - 6, healed ? "HP回復!" : "+250", "#ff77b7");
         } else if (it.kind === "star") {
-          p.starTimer = 8.0; addScore(500); window.soundManager.playPowerup(); window.soundManager.startBgm("star");
+          p.starTimer = 8.0; addScore(500); window.soundManager.playPowerup(); window.soundManager.setBgmBoost(true);
           spawnParticles(it.x + 14, it.y + 14, "#ffd447", 20, 260, 5); spawnFloatingText(it.x + 14, it.y - 10, "⭐ 無敵モード!!", "#ffd447");
         } else if (it.kind === "weapon_slot1") unlockWeapon("slot1");
         else if (it.kind === "weapon_slot2") unlockWeapon("slot2");
@@ -1883,9 +1912,12 @@
       if (Math.random() < 0.45) spawnParticles(b.x + Math.random() * b.w, b.y + Math.random() * b.h, "#ffd447", 6, 240, 5);
       if (state.bossDefeatTimer <= 0) {
         if (state.stage.bossArena && state.stage.bossArena.isMidBoss) {
+          const arena = state.stage.bossArena;
+          const heartX = clamp(b.x + 40, arena.startX + 60, arena.startX + VIEW_W - 80);
           b.active = false; state.arenaLocked = false; state.midBossCleared = true;
-          state.items.push({ x: b.x + 40, y: GROUND_Y - 40, w: 26, h: 26, kind: "heart", bob: 0 });
-          window.soundManager.startBgm(state.stage.bgm);
+          state.items.push({ x: heartX, y: GROUND_Y - 40, w: 26, h: 26, kind: "heart", bob: 0 });
+          window.soundManager.startBgm(state.stage.bgm, { restart: false });
+          window.soundManager.setBgmBoost(p.starTimer > 0);
           spawnFloatingText(p.x + p.w / 2, p.y - 28, "🏁 ボス撃退！右のゴールポールへ進め！", "#38ef7d");
         } else triggerFinalClear();
       }
@@ -3254,9 +3286,9 @@
   btnNextStage.addEventListener("click", goToNextStage);
   if (btnStageclearShop) btnStageclearShop.addEventListener("click", () => openShop("stageclear"));
   btnResume.addEventListener("click", () => setPaused(false));
-  btnRestartStage.addEventListener("click", () => loadStage(state.stageNum, { fromCheckpoint: false }));
+  btnRestartStage.addEventListener("click", () => loadStage(state.stageNum, { fromCheckpoint: false, isRestart: true }));
   btnBackTitlePause.addEventListener("click", returnToTitle);
-  btnRetryCp.addEventListener("click", () => loadStage(state.stageNum, { fromCheckpoint: true }));
+  btnRetryCp.addEventListener("click", () => loadStage(state.stageNum, state.activeCheckpointX !== null ? { fromCheckpoint: true } : { fromCheckpoint: false, isRestart: true }));
   btnBackTitleOver.addEventListener("click", returnToTitle);
   btnPlayAgain.addEventListener("click", () => startCampaign(1));
   btnBackTitleClear.addEventListener("click", returnToTitle);

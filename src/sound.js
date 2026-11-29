@@ -1,5 +1,5 @@
 /**
- * サウンド管理モジュール（v4.1：全12ステージ別ファミコン風BGM・Lyria 3.5 MP3自動対応・ボス3曲ランダム再生）
+ * サウンド管理モジュール（v4.2：単一ロック解除Audio・世代トークン制御・スター加速演出・全12ステージLyria 3.5 MP3完全安定版）
  */
 class SoundManager {
   constructor() {
@@ -9,15 +9,48 @@ class SoundManager {
     this.bgmMode = null;
     this.bgmStep = 0;
 
+    // 世代トークン＆単一再利用 Audio プレイヤー（モバイル自動再生ブロック＆AbortError競合を完全防止）
+    this.bgmSeq = 0;
+    this.bgmAudio = typeof Audio === "function" ? new Audio() : null;
+    this.bgmAudioSrc = "";
+    this.bgmUsingAudio = false;
+    this.bgmBoosted = false;
+    this.bgmNeedsResume = false;
+    this.audioUnlocked = false;
+    this.activeVoices = 0;
+    this.maxVoices = 14;
+
+    if (this.bgmAudio) {
+      this.bgmAudio.loop = true;
+      this.bgmAudio.preload = "auto";
+      this.bgmAudio.addEventListener("ended", () => {
+        if (!this.bgmUsingAudio || this.muted || !this.bgmMode) return;
+        try { this.bgmAudio.currentTime = 0; } catch (_) {}
+        const p = this.bgmAudio.play();
+        if (p && typeof p.catch === "function") p.catch(() => { this.bgmNeedsResume = true; });
+      });
+      this.bgmAudio.addEventListener("error", () => {
+        if (!this.bgmUsingAudio || this.muted || !this.bgmMode || !this.bgmAudioSrc) return;
+        const seq = this.bgmSeq;
+        const tr = this.getActiveTrackMeta(this.bgmMode);
+        if (tr) tr.failed = true;
+        this.bgmUsingAudio = false;
+        this.bgmNeedsResume = false;
+        const fallbackId = this.bgmMode === "boss"
+          ? ((this.bossTracks[this.activeBossTrackIdx] || this.bossTracks[0]).id)
+          : this.bgmMode;
+        this.startSynthBgm(fallbackId, seq);
+      });
+    }
+
     this.bossTracks = [
-      { id: "boss1", title: "ちびっこギャングのテーマ", src: "assets/boss-theme.mp3", audio: null, failed: false },
-      { id: "boss2", title: "gang_v2（ネオン・オーバードライブ）", src: "assets/gang_v2.mp3", audio: null, failed: false },
-      { id: "boss3", title: "gang_v3（皇帝決戦メタル）", src: "assets/gang_v3.mp3", audio: null, failed: false },
+      { id: "boss1", title: "ちびっこギャングのテーマ", src: "assets/boss-theme.mp3", failed: false },
+      { id: "boss2", title: "gang_v2（ネオン・オーバードライブ）", src: "assets/gang_v2.mp3", failed: false },
+      { id: "boss3", title: "gang_v3（皇帝決戦メタル）", src: "assets/gang_v3.mp3", failed: false },
     ];
     this.activeBossTrackIdx = 0;
     this.forceSynthBoss = false;
 
-    // 全12ステージ別 MP3 BGM（Lyria 3.5 ファミコン風音源：初期有効・読込失敗時のみ8-bitシンセへ自動フォールバック）
     const STAGE_TRACK_TITLES = {
       stage01: "01. Lobby Floor Dash",
       stage02: "02. Midnight Gauntlet",
@@ -41,11 +74,17 @@ class SoundManager {
         title: STAGE_TRACK_TITLES[id] || `Stage ${i} BGM`,
         src: relPath,
         available: true,
-        audio: null,
         failed: false,
       };
     }
+
     this.loadStageBgmManifest();
+    this.installLifecycleHandlers();
+  }
+
+  getActiveTrackMeta(mode) {
+    if (mode === "boss") return this.bossTracks[this.activeBossTrackIdx] || this.bossTracks[0];
+    return this.stageTracks[mode] || null;
   }
 
   getStageTrackTitle(mode) {
@@ -67,58 +106,104 @@ class SoundManager {
       .catch(() => {});
   }
 
-  ensureStageTrackAudio(track) {
-    if (!track || !track.available || track.failed) return null;
-    if (!track.audio) {
-      const audio = new Audio(track.src);
-      audio.loop = true;
-      audio.volume = 0.5;
-      audio.preload = "auto";
-      audio.addEventListener("error", () => {
-        track.failed = true;
-        if (this.bgmMode === track.id && !this.muted) this.startSynthBgm(track.id);
-      });
-      track.audio = audio;
-    }
-    return track.audio;
+  installLifecycleHandlers() {
+    if (typeof document === "undefined") return;
+    const onGesture = () => {
+      this.unlock();
+      this.ensureBgmPlaying();
+    };
+    document.addEventListener("touchstart", onGesture, { capture: true, passive: true });
+    document.addEventListener("pointerdown", onGesture, { capture: true, passive: true });
+    document.addEventListener("keydown", onGesture, { capture: true, passive: true });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        this.init();
+        this.ensureBgmPlaying();
+      }
+    });
   }
 
-  ensureBossTrackAudio(track) {
-    if (!track.audio && !track.failed && !this.forceSynthBoss) {
-      const audio = new Audio(track.src);
-      audio.loop = true;
-      audio.volume = 0.56;
-      audio.preload = "auto";
-      audio.addEventListener("error", () => { track.failed = true; });
-      track.audio = audio;
+  unlock() {
+    this.init();
+    if (this.audioUnlocked || !this.bgmAudio) return;
+    // BGM 未再生の初回タップ時に極短無音WAVで Audio 要素のモバイル自動再生ロックを事前解除
+    if (!this.bgmMode && !this.bgmAudioSrc) {
+      const silentWav = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+      try {
+        this.bgmAudio.volume = 0;
+        this.bgmAudio.src = silentWav;
+        const p = this.bgmAudio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            this.audioUnlocked = true;
+            if (!this.bgmMode) {
+              try { this.bgmAudio.pause(); } catch (_) {}
+            }
+          }).catch(() => {});
+        } else {
+          this.audioUnlocked = true;
+        }
+      } catch (_) {}
     }
-    return track.audio;
+  }
+
+  ensureBgmPlaying() {
+    if (this.muted || !this.bgmMode) return;
+    this.init();
+    if (this.bgmUsingAudio && this.bgmAudio) {
+      if (this.bgmAudio.paused || this.bgmNeedsResume) {
+        try {
+          this.bgmAudio.muted = false;
+          this.bgmAudio.playbackRate = this.bgmBoosted ? 1.18 : 1.0;
+          const p = this.bgmAudio.play();
+          if (p && typeof p.then === "function") {
+            p.then(() => {
+              this.audioUnlocked = true;
+              this.bgmNeedsResume = false;
+            }).catch(() => {});
+          }
+        } catch (_) {}
+      }
+    } else if (!this.bgmUsingAudio && !this.bgmTimer) {
+      const fallbackId = this.bgmMode === "boss"
+        ? ((this.bossTracks[this.activeBossTrackIdx] || this.bossTracks[0]).id)
+        : this.bgmMode;
+      this.startSynthBgm(fallbackId, this.bgmSeq);
+    }
+  }
+
+  setBgmBoost(active) {
+    this.bgmBoosted = !!active;
+    if (this.bgmAudio) {
+      try {
+        this.bgmAudio.playbackRate = this.bgmBoosted ? 1.18 : 1.0;
+      } catch (_) {}
+    }
   }
 
   pickRandomBossTrack() {
     const idx = Math.floor(Math.random() * this.bossTracks.length);
     this.activeBossTrackIdx = idx;
-    const tr = this.bossTracks[idx];
-    if (tr.audio) {
-      tr.audio.pause();
-      try { tr.audio.currentTime = 0; } catch (_) {}
-    }
-    return tr;
+    return this.bossTracks[idx];
   }
 
   init() {
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      this.ctx = new AudioCtx();
-    }
-    if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+    try {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
+        this.ctx.resume().catch(() => {});
+      }
+    } catch (_) {}
   }
 
   setMuted(muted) {
     this.muted = !!muted;
     if (this.muted) this.stopBgm(false);
-    else if (this.bgmMode) this.startBgm(this.bgmMode);
+    else if (this.bgmMode) this.startBgm(this.bgmMode, { restart: false });
     return this.muted;
   }
 
@@ -127,40 +212,56 @@ class SoundManager {
   playTone(freqStart, freqEnd, duration, type = "square", volume = 0.11, delay = 0) {
     if (this.muted) return;
     this.init();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime + delay;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(Math.max(20, freqStart), now);
-    if (freqEnd !== freqStart) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
-    gain.gain.setValueAtTime(volume, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-    osc.connect(gain); gain.connect(this.ctx.destination);
-    osc.start(now); osc.stop(now + duration + 0.02);
+    if (!this.ctx || this.activeVoices >= this.maxVoices) return;
+    try {
+      const safeDur = Math.max(0.015, duration);
+      const safeVol = Math.max(0.002, volume);
+      const now = this.ctx.currentTime + Math.max(0, delay);
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(20, freqStart), now);
+      if (freqEnd !== freqStart) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + safeDur);
+      gain.gain.setValueAtTime(safeVol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + safeDur);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      this.activeVoices++;
+      osc.onended = () => {
+        this.activeVoices = Math.max(0, this.activeVoices - 1);
+        try { osc.disconnect(); gain.disconnect(); } catch (_) {}
+      };
+      osc.start(now); osc.stop(now + safeDur + 0.02);
+    } catch (_) {}
   }
 
   playNoise(duration, volume = 0.14, filterFreq = 1200, delay = 0) {
     if (this.muted) return;
     this.init();
-    if (!this.ctx) return;
+    if (!this.ctx || this.activeVoices >= this.maxVoices) return;
+    try {
+      const safeDur = Math.max(0.015, duration);
+      const safeVol = Math.max(0.002, volume);
+      const now = this.ctx.currentTime + Math.max(0, delay);
+      const sampleCount = Math.max(1, Math.floor(this.ctx.sampleRate * safeDur));
+      const buffer = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < sampleCount; i++) data[i] = Math.random() * 2 - 1;
 
-    const now = this.ctx.currentTime + delay;
-    const sampleCount = Math.max(1, Math.floor(this.ctx.sampleRate * duration));
-    const buffer = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < sampleCount; i++) data[i] = Math.random() * 2 - 1;
-
-    const src = this.ctx.createBufferSource();
-    src.buffer = buffer;
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = "lowpass"; filter.frequency.setValueAtTime(filterFreq, now);
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(volume, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-    src.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
-    src.start(now); src.stop(now + duration + 0.02);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = "lowpass"; filter.frequency.setValueAtTime(filterFreq, now);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(safeVol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + safeDur);
+      src.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+      this.activeVoices++;
+      src.onended = () => {
+        this.activeVoices = Math.max(0, this.activeVoices - 1);
+        try { src.disconnect(); filter.disconnect(); gain.disconnect(); } catch (_) {}
+      };
+      src.start(now); src.stop(now + safeDur + 0.02);
+    } catch (_) {}
   }
 
   // --- 基本＆専用武器SE ---
@@ -227,43 +328,85 @@ class SoundManager {
   playVictory() { [523, 659, 784, 1046, 784, 1046, 1319].forEach((n, i) => this.playTone(n, n, 0.16, "triangle", 0.14, i * 0.11)); }
   playGameOver() { [392, 349, 311, 261].forEach((n, i) => this.playTone(n, n * 0.96, 0.24, "sawtooth", 0.1, i * 0.22)); }
 
-  startBgm(mode) {
+  startBgm(mode, options = {}) {
+    const { restart = true } = options;
     this.bgmMode = mode;
-    if (this.muted) return;
+    const seq = ++this.bgmSeq;
+    if (this.muted) {
+      if (this.bgmTimer) { window.clearInterval(this.bgmTimer); this.bgmTimer = null; }
+      if (this.bgmAudio) { try { this.bgmAudio.pause(); } catch (_) {} }
+      return;
+    }
     this.init();
-    this.stopBgm(false);
+    if (this.bgmTimer) { window.clearInterval(this.bgmTimer); this.bgmTimer = null; }
 
-    if (mode === "boss") {
-      const tr = this.bossTracks[this.activeBossTrackIdx] || this.bossTracks[0];
-      if (!this.forceSynthBoss && !tr.failed) {
-        const audio = this.ensureBossTrackAudio(tr);
-        if (audio) {
-          audio.muted = this.muted;
-          const p = audio.play();
-          if (p && typeof p.catch === "function") p.catch(() => this.startSynthBgm(tr.id));
-          return;
-        }
+    const isBoss = mode === "boss";
+    const tr = this.getActiveTrackMeta(mode);
+    const fallbackId = isBoss ? ((this.bossTracks[this.activeBossTrackIdx] || this.bossTracks[0]).id) : mode;
+    const canUseMp3 = !!(
+      this.bgmAudio &&
+      tr &&
+      !tr.failed &&
+      (isBoss ? !this.forceSynthBoss : tr.available)
+    );
+
+    if (canUseMp3) {
+      const sameTrack = this.bgmAudioSrc === tr.src;
+      this.bgmUsingAudio = true;
+      this.bgmNeedsResume = false;
+
+      if (!sameTrack) {
+        try { this.bgmAudio.pause(); } catch (_) {}
+        this.bgmAudioSrc = tr.src;
+        this.bgmAudio.src = tr.src;
+        try { this.bgmAudio.load(); } catch (_) {}
+      } else if (restart) {
+        try { this.bgmAudio.currentTime = 0; } catch (_) {}
       }
-      this.startSynthBgm(tr.id);
+
+      this.bgmAudio.loop = true;
+      this.bgmAudio.muted = false;
+      this.bgmAudio.volume = isBoss ? 0.56 : 0.5;
+      try { this.bgmAudio.playbackRate = this.bgmBoosted ? 1.18 : 1.0; } catch (_) {}
+
+      // 同一トラックを継続再生中なら不要な再playを避ける
+      if (sameTrack && !restart && !this.bgmAudio.paused) return;
+
+      const p = this.bgmAudio.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          if (seq !== this.bgmSeq || this.muted) {
+            try { this.bgmAudio.pause(); } catch (_) {}
+            return;
+          }
+          this.audioUnlocked = true;
+          this.bgmNeedsResume = false;
+        }).catch((err) => {
+          if (seq !== this.bgmSeq || this.muted) return;
+          const errName = err && err.name;
+          if (errName === "AbortError") return;
+          if (errName === "NotAllowedError") {
+            // 自動再生ブロック時は次のユーザー操作で即座に本来のMP3を再生できるよう待機
+            this.bgmNeedsResume = true;
+            return;
+          }
+          tr.failed = true;
+          this.bgmUsingAudio = false;
+          this.startSynthBgm(fallbackId, seq);
+        });
+      }
       return;
     }
 
-    // ステージ別 MP3（Lyria 3.5 生成ファミコン風音源）が存在すれば優先再生
-    const stageTr = this.stageTracks[mode];
-    if (stageTr && stageTr.available && !stageTr.failed) {
-      const audio = this.ensureStageTrackAudio(stageTr);
-      if (audio) {
-        audio.muted = this.muted;
-        const p = audio.play();
-        if (p && typeof p.catch === "function") p.catch(() => this.startSynthBgm(mode));
-        return;
-      }
-    }
-
-    this.startSynthBgm(mode);
+    if (this.bgmAudio) { try { this.bgmAudio.pause(); } catch (_) {} }
+    this.bgmUsingAudio = false;
+    this.bgmNeedsResume = false;
+    this.startSynthBgm(fallbackId, seq);
   }
 
-  startSynthBgm(mode) {
+  startSynthBgm(mode, expectedSeq = this.bgmSeq) {
+    if (expectedSeq !== this.bgmSeq || this.muted) return;
+    if (this.bgmTimer) { window.clearInterval(this.bgmTimer); this.bgmTimer = null; }
     // 音名→周波数テーブル（純粋な8-bit ファミコン 2A03 チップチューン用）
     const N = {
       _: 0,
@@ -391,7 +534,7 @@ class SoundManager {
     const tr = tracks[mode] || tracks.stage01;
     this.bgmStep = 0;
     this.bgmTimer = window.setInterval(() => {
-      if (this.muted || !this.ctx) return;
+      if (this.muted || expectedSeq !== this.bgmSeq || !this.ctx) return;
       const idx = this.bgmStep % tr.melody.length;
       const dur = (tr.tempo / 1000) * 0.72;
       const m = tr.melody[idx];
@@ -428,20 +571,20 @@ class SoundManager {
   }
 
   stopBgm(clearMode = true) {
+    this.bgmSeq++;
     if (this.bgmTimer) { window.clearInterval(this.bgmTimer); this.bgmTimer = null; }
-    for (const tr of this.bossTracks) {
-      if (tr.audio) {
-        tr.audio.pause();
-        if (clearMode) { try { tr.audio.currentTime = 0; } catch (_) {} }
-      }
+    this.bgmNeedsResume = false;
+    if (this.bgmAudio) {
+      try {
+        this.bgmAudio.pause();
+        if (clearMode) this.bgmAudio.currentTime = 0;
+      } catch (_) {}
     }
-    for (const tr of Object.values(this.stageTracks)) {
-      if (tr.audio) {
-        tr.audio.pause();
-        if (clearMode) { try { tr.audio.currentTime = 0; } catch (_) {} }
-      }
+    if (clearMode) {
+      this.bgmMode = null;
+      this.bgmUsingAudio = false;
+      this.setBgmBoost(false);
     }
-    if (clearMode) this.bgmMode = null;
   }
 }
 
