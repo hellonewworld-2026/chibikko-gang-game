@@ -17,15 +17,40 @@ class SoundManager {
     this.activeBossTrackIdx = 0;
     this.forceSynthBoss = false;
 
-    // 全12ステージ別 MP3 BGM（assets/bgm/stage01.mp3 〜 stage12.mp3 を配置すると自動で再生）
+    // 全12ステージ別 MP3 BGM（Lyria 3.5 ファミコン風音源：初期有効・読込失敗時のみ8-bitシンセへ自動フォールバック）
+    const STAGE_TRACK_TITLES = {
+      stage01: "01. Lobby Floor Dash",
+      stage02: "02. Midnight Gauntlet",
+      stage03: "03. Top Floor Showdown",
+      stage04: "04. Pipeline Plunge",
+      stage05: "05. Midnight Skybridge Duel",
+      stage06: "06. Full Pressure",
+      stage07: "07. Gold Coin Coastline",
+      stage08: "08. Glacial Passage",
+      stage09: "09. Icy Fortress Breach",
+      stage10: "10. Steel Over Lava",
+      stage11: "11. Clockwork Siege",
+      stage12: "12. The Last Keep",
+    };
     this.stageTracks = {};
     for (let i = 1; i <= 12; i++) {
       const id = `stage${String(i).padStart(2, "0")}`;
       const relPath = `assets/bgm/${id}.mp3`;
-      const hasBundled = typeof window !== "undefined" && window.__BUNDLED_ASSETS__ && !!window.__BUNDLED_ASSETS__[relPath];
-      this.stageTracks[id] = { id, src: relPath, available: hasBundled, audio: null, failed: false };
+      this.stageTracks[id] = {
+        id,
+        title: STAGE_TRACK_TITLES[id] || `Stage ${i} BGM`,
+        src: relPath,
+        available: true,
+        audio: null,
+        failed: false,
+      };
     }
     this.loadStageBgmManifest();
+  }
+
+  getStageTrackTitle(mode) {
+    const tr = this.stageTracks[mode];
+    return tr ? tr.title : null;
   }
 
   loadStageBgmManifest() {
@@ -49,7 +74,10 @@ class SoundManager {
       audio.loop = true;
       audio.volume = 0.5;
       audio.preload = "auto";
-      audio.addEventListener("error", () => { track.failed = true; });
+      audio.addEventListener("error", () => {
+        track.failed = true;
+        if (this.bgmMode === track.id && !this.muted) this.startSynthBgm(track.id);
+      });
       track.audio = audio;
     }
     return track.audio;
