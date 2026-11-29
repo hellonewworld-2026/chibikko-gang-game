@@ -8,12 +8,11 @@
   const TOTAL_STAGES = 12;
 
   const SHOP_ITEMS = [
-    { id: "hp", name: "防弾スーツ＆安全装備", icon: "❤️", desc: "最大HPを +1 アップ（最大+3）", maxLevel: 3, costs: [40, 80, 140] },
-    { id: "charge", name: "高速チャージコア", icon: "💥", desc: "B長押しチャージ速度 & 威力アップ", maxLevel: 3, costs: [35, 75, 130] },
-    { id: "dash", name: "ブースター冷却", icon: "⚡", desc: "無敵ダッシュのクールタイムを短縮", maxLevel: 3, costs: [30, 65, 120] },
-    { id: "superGain", name: "必殺コンデンサ", icon: "🌟", desc: "必殺ゲージの溜まりを強化", maxLevel: 3, costs: [45, 90, 150] },
-    { id: "magnet", name: "アイテムマグネット", icon: "🧲", desc: "近くのコイン・フルーツを自動で吸い寄せる", maxLevel: 3, costs: [30, 60, 110] },
-    { id: "startWeapons", name: "全武器スターターパック", icon: "🔱", desc: "最初から全3種の専用武器を切替可能にする", maxLevel: 1, costs: [100] },
+    { id: "hp", name: "防弾スーツ＆安全装備", icon: "❤️", desc: "最大HPを +1 アップ（最大+3）", maxLevel: 3, costs: [45, 95, 160] },
+    { id: "charge", name: "高速チャージコア", icon: "💥", desc: "B長押しチャージ速度 & 威力アップ", maxLevel: 3, costs: [40, 90, 150] },
+    { id: "superGain", name: "必殺コンデンサ", icon: "🌟", desc: "必殺ゲージの溜まりを強化", maxLevel: 3, costs: [50, 100, 170] },
+    { id: "magnet", name: "アイテムマグネット", icon: "🧲", desc: "近くのコイン・フルーツを自動で吸い寄せる", maxLevel: 3, costs: [35, 75, 130] },
+    { id: "startWeapons", name: "全武器スターターパック", icon: "🔱", desc: "最初から全3種の専用武器を切替可能にする", maxLevel: 1, costs: [110] },
   ];
 
   const ACHIEVEMENTS = [
@@ -33,6 +32,10 @@
 
   const RANK_ORDER = { "-": 0, B: 1, A: 2, S: 3, SS: 4 };
 
+  function makeEmptyUpgrades() {
+    return { hp: 0, charge: 0, superGain: 0, magnet: 0, startWeapons: 0 };
+  }
+
   function makeEmptyStages() {
     const stages = {};
     for (let i = 1; i <= TOTAL_STAGES; i++) {
@@ -51,12 +54,10 @@
       totalBossesDefeated: 0,
       maxCombo: 0,
       stages: makeEmptyStages(),
-      upgrades: { hp: 0, charge: 0, dash: 0, superGain: 0, magnet: 0, startWeapons: 0 },
+      upgrades: makeEmptyUpgrades(),
       achievements: {},
       settings: {
         difficulty: "normal",
-        controlMode: "dual",
-        leftHanded: false,
         muted: false,
         heroId: "salaryman", // "salaryman" | "waterworks"
       },
@@ -76,11 +77,24 @@
         if (parsed.stages && parsed.stages[i]) stages[i] = { ...stages[i], ...parsed.stages[i] };
         if (!Array.isArray(stages[i].medals) || stages[i].medals.length !== 3) stages[i].medals = [false, false, false];
       }
+      // コイン・ショップ強化は1プレイ限定（途中終了・再読み込みで必ずリセット）
       data = {
-        ...def, ...parsed, version: 4, stages,
-        upgrades: { ...def.upgrades, ...(parsed.upgrades || {}) },
+        ...def,
+        highScore: parsed.highScore || 0,
+        totalCoinsEarned: parsed.totalCoinsEarned || 0,
+        totalEnemiesDefeated: parsed.totalEnemiesDefeated || 0,
+        totalBossesDefeated: parsed.totalBossesDefeated || 0,
+        maxCombo: parsed.maxCombo || 0,
+        version: 4,
+        walletCoins: 0,
+        upgrades: makeEmptyUpgrades(),
+        stages,
         achievements: { ...(parsed.achievements || {}) },
-        settings: { ...def.settings, ...(parsed.settings || {}) },
+        settings: {
+          difficulty: (parsed.settings && parsed.settings.difficulty) || def.settings.difficulty,
+          muted: !!(parsed.settings && parsed.settings.muted),
+          heroId: (parsed.settings && parsed.settings.heroId) === "waterworks" ? "waterworks" : "salaryman",
+        },
       };
     } catch (_) {
       data = def;
@@ -89,16 +103,28 @@
   }
 
   function save() {
-    try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (_) {}
+    try {
+      // コインと強化状態は永続保存しない（ハイスコア・実績・クリア記録・設定のみ保存）
+      const persisted = {
+        ...data,
+        walletCoins: 0,
+        upgrades: makeEmptyUpgrades(),
+      };
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(persisted));
+    } catch (_) {}
   }
 
   function getData() { return data; }
+
+  function resetRunProgress() {
+    data.walletCoins = 0;
+    data.upgrades = makeEmptyUpgrades();
+  }
 
   function addWalletCoins(amount) {
     if (amount <= 0) return;
     data.walletCoins += amount;
     data.totalCoinsEarned += amount;
-    save();
   }
 
   function recordScore(score) {
@@ -168,7 +194,6 @@
     data.walletCoins -= cost;
     data.upgrades[id] = (data.upgrades[id] || 0) + 1;
     unlockAchievement("shop_buyer");
-    save();
     return true;
   }
 
@@ -194,7 +219,7 @@
 
   window.SAVE_MANAGER = {
     TOTAL_STAGES, SHOP_ITEMS, ACHIEVEMENTS, load, save, getData,
-    addWalletCoins, recordScore, recordCombo, recordEnemyDefeat, recordBossDefeat,
+    resetRunProgress, addWalletCoins, recordScore, recordCombo, recordEnemyDefeat, recordBossDefeat,
     collectMedal, getTotalMedals, recordStageClear, getUpgradeLevel, getUpgradeCost,
     buyUpgrade, unlockAchievement, onAchievementUnlock, updateSettings,
   };

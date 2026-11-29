@@ -25,9 +25,6 @@
         <button id="btn-fullscreen-pc" class="icon-btn" type="button" title="全画面表示の切り替え">
           ⛶ 全画面
         </button>
-        <button id="btn-control-mode" class="icon-btn accent-toggle" type="button" title="タッチパッド配置を切り替え">
-          🎮 両手パッド
-        </button>
         <button id="btn-mute" class="icon-btn" type="button" title="音のオン・オフを切り替え">
           🔊 ON
         </button>
@@ -44,7 +41,6 @@
       <!-- スマホ・全画面用の極小フローティング操作バー -->
       <div id="mobile-topbar" class="mobile-topbar">
         <button id="btn-mobile-fs" class="mini-tool-btn" type="button" title="全画面表示">⛶</button>
-        <button id="btn-mobile-pad" class="mini-tool-btn" type="button" title="両手／片手パッド切替">🎮</button>
         <button id="btn-mobile-mute" class="mini-tool-btn" type="button" title="音量オン・オフ">🔊</button>
         <button id="btn-mobile-pause" class="mini-tool-btn" type="button" title="一時停止">⏸</button>
       </div>
@@ -55,9 +51,9 @@
       <!-- =========================================================
            スマホ最適化・マルチタッチ仮想ゲームパッドUI
            左：バーチャルアナログスティック（スライド＆タップ対応）
-           中央：武器切替・ポーズ / 右：DASH・必殺 ＋ B・Aボタン
+           中央：武器切替・ポーズ / 右：必殺 ＋ B・Aボタン
            ========================================================= -->
-      <div id="touch-controls" class="touch-controls mobile-pad mode-dual hidden">
+      <div id="touch-controls" class="touch-controls mobile-pad hidden">
         <!-- 左側：スマホ用バーチャル・アナログスティック（スライド＆タップ両対応） -->
         <div id="pad-move" class="touch-cluster left-cluster">
           <div id="vjoy-zone" class="vjoy-zone" aria-label="移動バーチャルパッド（左右移動・真下でしゃがみ/急降下）">
@@ -80,18 +76,10 @@
           </div>
         </div>
 
-        <!-- 右側：ダッシュ＆必殺 ＋ 親指エルゴノミクス B・Aボタン -->
+        <!-- 右側：必殺 ＋ 親指エルゴノミクス B・Aボタン -->
         <div id="pad-action" class="touch-cluster right-cluster">
-          <div class="compact-row compact-only">
-            <button id="touch-hand-swap" class="touch-btn mini-btn" type="button" title="片手パッドを左右入れ替え">⇄左右</button>
-            <button id="touch-left-compact" data-touch-action="left" class="touch-btn fc-mini-dir" type="button" aria-label="左移動">◀</button>
-            <button id="touch-down-compact" data-touch-action="down" class="touch-btn fc-mini-dir" type="button" aria-label="急降下">▼</button>
-            <button id="touch-right-compact" data-touch-action="right" class="touch-btn fc-mini-dir" type="button" aria-label="右移動">▶</button>
-          </div>
-
           <div class="fc-right-aux-row">
             <button id="touch-super" data-touch-action="super" class="touch-btn fc-aux-btn fc-super-btn" type="button" aria-label="必殺ギャングバスター">🌟 必殺</button>
-            <button id="touch-dash" data-touch-action="dash" class="touch-btn fc-aux-btn fc-dash-btn" type="button" aria-label="無敵ダッシュ">⚡ DASH</button>
           </div>
 
           <div class="fc-ab-plate pad-ab-cluster">
@@ -120,7 +108,6 @@
         <div class="overlay-card title-card deluxe-title-card">
           <div class="title-top-bar">
             <span class="title-chip chip-score">🏆 HI-SCORE <strong id="title-highscore">0</strong></span>
-            <span class="title-chip chip-coin">🪙 BANK <strong id="title-wallet">0</strong></span>
             <span class="title-chip chip-medal">🏅 MEDAL <strong id="title-medals">0 / 36</strong></span>
             <span class="title-chip chip-fc">🕹️ 全12面・4ワールド</span>
           </div>
@@ -160,28 +147,18 @@
                 </div>
               </div>
 
-              <div class="title-controls-grid">
-                <div class="selector-row">
-                  <span class="selector-label">難易度</span>
-                  <div class="segmented" id="difficulty-selector">
-                    <button class="seg-btn easy" data-diff="easy" type="button">🟢 EASY</button>
-                    <button class="seg-btn normal active" data-diff="normal" type="button">🟡 NORMAL</button>
-                    <button class="seg-btn hard" data-diff="hard" type="button">🔴 HARD</button>
-                  </div>
-                </div>
-                <div class="selector-row">
-                  <span class="selector-label">操作</span>
-                  <div class="segmented" id="control-selector">
-                    <button class="seg-btn active" data-ctrl="dual" type="button">🎮 両手パッド</button>
-                    <button class="seg-btn" data-ctrl="compact" type="button">👍 片手</button>
-                  </div>
+              <div class="selector-row" style="margin-bottom: 6px;">
+                <span class="selector-label">難易度</span>
+                <div class="segmented" id="difficulty-selector">
+                  <button class="seg-btn easy" data-diff="easy" type="button">🟢 EASY</button>
+                  <button class="seg-btn normal active" data-diff="normal" type="button">🟡 NORMAL</button>
+                  <button class="seg-btn hard" data-diff="hard" type="button">🔴 HARD</button>
                 </div>
               </div>
 
               <!-- メインアクション -->
               <div class="btn-row start-row">
                 <button id="btn-start-story" class="primary-btn hero-cta" type="button">▶ STAGE 1 から冒険開始</button>
-                <button id="btn-open-shop" class="gold-btn" type="button">🛒 ショップ</button>
                 <button id="btn-open-records" class="ghost-btn" type="button">🏆 実績・記録</button>
               </div>
 
@@ -208,7 +185,7 @@
             </div>
             <div class="shop-wallet-pill">🪙 所持コイン：<strong id="shop-wallet">0</strong></div>
           </div>
-          <p class="result-msg">集めたコインでサラリーマンヒーローを永続パワーアップ！強化内容は自動で保存されます。</p>
+          <p class="result-msg">このプレイで集めたコインでヒーローを強化！（※タイトルへ戻る・途中終了するとコインと強化はリセットされます）</p>
           <div id="shop-grid" class="shop-grid"></div>
           <div class="btn-row center" style="margin-top: 12px;">
             <button id="btn-close-shop" class="primary-btn" type="button">◀ 戻る</button>
@@ -269,7 +246,7 @@
       <div id="overlay-pause" class="overlay">
         <div class="overlay-card compact-card">
           <h2>⏸ PAUSE</h2>
-          <p>ゲームを一時停止しています。</p>
+          <p>ゲームを一時停止しています。（タイトルへ戻るとコイン・強化はリセットされます）</p>
           <div class="btn-row center">
             <button id="btn-resume" class="primary-btn" type="button">▶ 再開する</button>
             <button id="btn-restart-stage" class="ghost-btn" type="button">↻ やり直し</button>
@@ -294,7 +271,7 @@
               <span id="gameover-score" class="stat-value">0</span>
             </div>
             <div class="stat-box">
-              <span class="stat-label">BANKED COINS</span>
+              <span class="stat-label">RUN COINS</span>
               <span id="gameover-coins" class="stat-value gold-text">0</span>
             </div>
           </div>
@@ -345,7 +322,7 @@
         <div class="rotate-card">
           <div class="rotate-icon">📱 ↻</div>
           <h3>スマホを横向きにしてください</h3>
-          <p>横画面にするとファミコン風コントローラー＆全画面で快適に遊べます！</p>
+          <p>横画面にするとスマホ用バーチャルパッド＆全画面で快適に遊べます！</p>
           <button id="btn-dismiss-rotate" class="ghost-btn" type="button">このまま縦で続ける</button>
         </div>
       </div>
@@ -357,10 +334,9 @@
       <div class="control-item"><kbd>↓</kbd> / <kbd>S</kbd><span>ヒップドロップ</span></div>
       <div class="control-item"><kbd>Space</kbd> / <kbd>↑</kbd><span>A:ジャンプ</span></div>
       <div class="control-item"><kbd>Z</kbd> / <kbd>J</kbd><span>B:攻撃/長押しチャージ</span></div>
-      <div class="control-item"><kbd>Shift</kbd> / <kbd>X</kbd><span>右:⚡ダッシュ</span></div>
-      <div class="control-item"><kbd>Q</kbd> / <kbd>C</kbd><span>SELECT:武器切替</span></div>
+      <div class="control-item"><kbd>Q</kbd> / <kbd>C</kbd><span>武器切替</span></div>
       <div class="control-item"><kbd>E</kbd><span>🌟必殺</span></div>
-      <div class="control-item"><kbd>P</kbd><span>START:ポーズ</span></div>
+      <div class="control-item"><kbd>P</kbd><span>ポーズ</span></div>
     </footer>
   </div>
 

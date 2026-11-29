@@ -434,11 +434,6 @@ body {
   transition: transform 0.06s, filter 0.1s;
 }
 
-.fc-dash-btn {
-  background: linear-gradient(135deg, rgba(20, 62, 132, 0.8), rgba(28, 132, 198, 0.84));
-  border-color: rgba(82, 238, 255, 0.9);
-}
-
 .fc-super-btn {
   background: linear-gradient(135deg, rgba(58, 26, 48, 0.72), rgba(102, 26, 58, 0.74));
   border-color: rgba(255, 255, 255, 0.28);
@@ -579,65 +574,6 @@ body {
   background: radial-gradient(circle at 40% 35%, #5cf2ff 0%, #2288e6 72%, #104284 100%);
   border-color: #ffffff;
   box-shadow: 0 0 22px rgba(56, 232, 255, 0.9);
-}
-
-/* 片手コンパクトモード切替 */
-.compact-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  pointer-events: auto;
-}
-
-.fc-mini-dir {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.45);
-  background: rgba(16, 24, 44, 0.72);
-  color: #ffffff;
-  font-size: 18px;
-  font-weight: 900;
-  backdrop-filter: blur(4px);
-  cursor: pointer;
-  pointer-events: auto;
-  touch-action: none;
-}
-
-.fc-mini-dir.pressed {
-  background: rgba(56, 232, 255, 0.65);
-  border-color: #ffffff;
-  color: #fff;
-}
-
-.mini-btn {
-  padding: 6px 11px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  border: 1.5px solid rgba(255, 212, 71, 0.8);
-  background: rgba(16, 24, 44, 0.76);
-  color: #fff6dc;
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-.touch-controls.mode-compact #pad-move {
-  display: none;
-}
-
-.touch-controls.mode-dual .compact-only {
-  display: none;
-}
-
-.touch-controls.mode-compact.left-handed .right-cluster {
-  right: auto;
-  left: max(14px, env(safe-area-inset-left));
-  align-items: flex-start;
-}
-
-.touch-controls.mode-compact.left-handed .compact-row {
-  flex-direction: row-reverse;
 }
 
 .touch-btn.pressed {

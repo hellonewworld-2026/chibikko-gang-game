@@ -1,5 +1,5 @@
 /**
- * サウンド管理モジュール（v4.0：オフィス＆水道工事BGM・水道武器SE・ボス3曲ランダム再生）
+ * サウンド管理モジュール（v4.1：全12ステージ別ファミコン風BGM・Lyria 3.5 MP3自動対応・ボス3曲ランダム再生）
  */
 class SoundManager {
   constructor() {
@@ -16,6 +16,43 @@ class SoundManager {
     ];
     this.activeBossTrackIdx = 0;
     this.forceSynthBoss = false;
+
+    // 全12ステージ別 MP3 BGM（assets/bgm/stage01.mp3 〜 stage12.mp3 を配置すると自動で再生）
+    this.stageTracks = {};
+    for (let i = 1; i <= 12; i++) {
+      const id = `stage${String(i).padStart(2, "0")}`;
+      const relPath = `assets/bgm/${id}.mp3`;
+      const hasBundled = typeof window !== "undefined" && window.__BUNDLED_ASSETS__ && !!window.__BUNDLED_ASSETS__[relPath];
+      this.stageTracks[id] = { id, src: relPath, available: hasBundled, audio: null, failed: false };
+    }
+    this.loadStageBgmManifest();
+  }
+
+  loadStageBgmManifest() {
+    if (typeof fetch !== "function" || (typeof location !== "undefined" && location.protocol === "file:")) return;
+    fetch("assets/bgm/manifest.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((manifest) => {
+        if (!manifest || !Array.isArray(manifest.files)) return;
+        for (const fname of manifest.files) {
+          const id = String(fname).replace(/\.mp3$/i, "");
+          if (this.stageTracks[id]) this.stageTracks[id].available = true;
+        }
+      })
+      .catch(() => {});
+  }
+
+  ensureStageTrackAudio(track) {
+    if (!track || !track.available || track.failed) return null;
+    if (!track.audio) {
+      const audio = new Audio(track.src);
+      audio.loop = true;
+      audio.volume = 0.5;
+      audio.preload = "auto";
+      audio.addEventListener("error", () => { track.failed = true; });
+      track.audio = audio;
+    }
+    return track.audio;
   }
 
   ensureBossTrackAudio(track) {
@@ -182,75 +219,181 @@ class SoundManager {
       this.startSynthBgm(tr.id);
       return;
     }
+
+    // ステージ別 MP3（Lyria 3.5 生成ファミコン風音源）が存在すれば優先再生
+    const stageTr = this.stageTracks[mode];
+    if (stageTr && stageTr.available && !stageTr.failed) {
+      const audio = this.ensureStageTrackAudio(stageTr);
+      if (audio) {
+        audio.muted = this.muted;
+        const p = audio.play();
+        if (p && typeof p.catch === "function") p.catch(() => this.startSynthBgm(mode));
+        return;
+      }
+    }
+
     this.startSynthBgm(mode);
   }
 
   startSynthBgm(mode) {
+    // 音名→周波数テーブル（純粋な8-bit ファミコン 2A03 チップチューン用）
+    const N = {
+      _: 0,
+      E2: 82, F2: 87, Gb2: 92, G2: 98, Ab2: 104, A2: 110, Bb2: 117, B2: 123,
+      C3: 131, Db3: 139, D3: 147, Eb3: 156, E3: 165, F3: 175, Gb3: 185, G3: 196, Ab3: 208, A3: 220, Bb3: 233, B3: 247,
+      C4: 262, Db4: 277, D4: 294, Eb4: 311, E4: 330, F4: 349, Gb4: 370, G4: 392, Ab4: 415, A4: 440, Bb4: 466, B4: 494,
+      C5: 523, Db5: 554, D5: 587, Eb5: 622, E5: 659, F5: 698, Gb5: 740, G5: 784, Ab5: 831, A5: 880, Bb5: 932, B5: 988,
+      C6: 1046, D6: 1175, E6: 1319,
+    };
+    const seq = (str) => str.trim().split(/\s+/).map((k) => N[k] || 0);
+
     const tracks = {
-      office: {
-        tempo: 152, wave: "square", drums: true,
-        melody: [392, 0, 494, 587, 523, 494, 440, 392, 330, 0, 392, 440, 494, 440, 392, 0],
-        bass: [131, 131, 165, 165, 175, 175, 196, 147, 110, 110, 147, 147, 165, 196, 147, 196],
+      // ST1: 高層オフィスフロア（爽快ヒロイック・ファミコン王道1面）
+      stage01: {
+        tempo: 136, wave: "square", drums: "standard",
+        melody: seq("E5 _ G5 A5 G5 E5 D5 C5  D5 _ E5 G5 A5 _ G5 _  C6 B5 A5 G5 E5 G5 A5 G5  F5 E5 D5 C5 D5 _ G4 _"),
+        harm:   seq("C5 _ E5 F5 E5 C5 B4 G4  B4 _ C5 E5 F5 _ E5 _  A5 G5 F5 E5 C5 E5 F5 E5  D5 C5 B4 G4 B4 _ _ _"),
+        bass:   seq("C3 G3 C3 G3 E3 G3 C3 G3  G3 D3 G3 D3 F3 C3 G3 D3  A2 E3 A2 E3 C3 G3 C3 G3  F3 C3 G3 D3 G3 B2 D3 G3"),
       },
-      waterworks: {
-        tempo: 144, wave: "square", drums: true,
-        melody: [523, 587, 659, 0, 784, 659, 587, 523, 440, 523, 587, 659, 587, 0, 494, 0],
-        bass: [147, 196, 165, 196, 175, 220, 196, 175, 131, 165, 147, 196, 165, 196, 147, 196],
+      // ST2: 残業サーバー＆連絡通路（電脳サイバー・ハイスピード短調アルペジオ）
+      stage02: {
+        tempo: 124, wave: "square", drums: "drive",
+        melody: seq("A4 C5 E5 A5 G5 E5 C5 E5  F5 E5 D5 C5 B4 _ E5 _  A4 C5 E5 A5 B5 A5 G5 E5  F5 G5 A5 E5 D5 C5 B4 _"),
+        harm:   seq("E4 A4 C5 E5 D5 B4 A4 C5  C5 B4 A4 G4 Ab4 _ B4 _  E4 A4 C5 E5 G5 E5 D5 B4  C5 D5 E5 C5 B4 A4 Ab4 _"),
+        bass:   seq("A2 A2 A3 A2 G2 G2 G3 G2  F2 F2 F3 F2 E3 E3 Ab3 E3  A2 A2 A3 A2 G2 G2 G3 G2  F3 F3 E3 E3 D3 C3 B2 E3"),
       },
-      jungle: {
-        tempo: 158, wave: "square", drums: true,
-        melody: [523, 0, 659, 784, 659, 0, 587, 523, 440, 523, 659, 587, 523, 0, 392, 0],
-        bass: [131, 196, 165, 196, 175, 220, 196, 165, 110, 165, 147, 196, 131, 196, 196, 147],
+      // ST3: オフィス最上階フロント（熱血ストリート＆ボス前決戦）
+      stage03: {
+        tempo: 122, wave: "square", drums: "drive",
+        melody: seq("E5 E5 G5 A5 _ G5 E5 D5  E5 G5 B5 A5 G5 _ E5 _  D5 D5 F5 G5 _ F5 D5 C5  B4 D5 G5 F5 E5 _ _ _"),
+        harm:   seq("B4 B4 E5 F5 _ E5 B4 A4  B4 E5 G5 F5 E5 _ B4 _  A4 A4 D5 E5 _ D5 A4 G4  G4 B4 D5 C5 B4 _ _ _"),
+        bass:   seq("E3 E3 B2 E3 G3 G3 D3 G3  E3 E3 B2 E3 C3 C3 D3 D3  D3 D3 A2 D3 F3 F3 C3 F3  G3 G3 B2 D3 E3 B2 G2 B2"),
       },
-      sky: {
-        tempo: 146, wave: "square", drums: true,
-        melody: [440, 523, 587, 659, 0, 587, 523, 440, 392, 440, 523, 587, 659, 784, 659, 0],
-        bass: [147, 147, 175, 175, 196, 196, 175, 147, 131, 131, 165, 165, 196, 196, 220, 196],
+      // ST4: 水道工事現場パイプライン（バブルファンク＆軽快ワークリズム）
+      stage04: {
+        tempo: 138, wave: "square", drums: "funk",
+        melody: seq("G4 _ B4 D5 G5 _ F5 E5  D5 C5 B4 A4 B4 _ G4 _  C5 _ E5 G5 A5 G5 F5 E5  D5 _ F5 A5 G5 _ _ _"),
+        harm:   seq("D4 _ G4 B4 D5 _ C5 B4  A4 G4 Gb4 D4 G4 _ D4 _  G4 _ C5 E5 F5 E5 D5 C5  A4 _ D5 F5 D5 _ _ _"),
+        bass:   seq("G2 G3 D3 G3 G2 G3 F3 E3  D3 A3 D3 A3 G2 D3 G3 D3  C3 G3 C3 G3 F3 C3 F3 C3  D3 A3 D3 A3 G2 B2 D3 G3"),
       },
-      ice: {
-        tempo: 162, wave: "triangle", drums: false,
-        melody: [659, 784, 988, 784, 698, 880, 1046, 880, 587, 740, 880, 740, 659, 784, 988, 0],
-        bass: [165, 165, 247, 165, 175, 175, 262, 175, 147, 147, 220, 147, 165, 196, 247, 196],
+      // ST5: 青空クラウド高架水道橋（青空アスレチック・爽快スキップ）
+      stage05: {
+        tempo: 132, wave: "square", drums: "standard",
+        melody: seq("F5 _ A5 C6 Bb5 A5 G5 F5  G5 _ A5 Bb5 C6 _ _ _  D6 C6 Bb5 A5 G5 A5 Bb5 G5  A5 G5 F5 E5 F5 _ C5 _"),
+        harm:   seq("C5 _ F5 A5 G5 F5 E5 C5  E5 _ F5 G5 A5 _ _ _  Bb5 A5 G5 F5 E5 F5 G5 E5  F5 E5 C5 Bb4 C5 _ A4 _"),
+        bass:   seq("F3 C3 F3 C3 Bb2 F3 Bb2 F3  C3 G3 C3 G3 F3 C3 A2 C3  Bb2 F3 Bb2 F3 C3 G3 C3 G3  F3 C3 C3 G3 F3 A2 C3 F3"),
       },
-      castle: {
-        tempo: 156, wave: "sawtooth", drums: true,
-        melody: [220, 233, 220, 196, 220, 262, 247, 220, 196, 208, 196, 175, 196, 220, 208, 196],
-        bass: [110, 110, 117, 110, 110, 131, 123, 110, 98, 98, 104, 98, 98, 110, 104, 98],
+      // ST6: 夕焼け貯水タンク屋上（哀愁エモーショナル8-bitアクション）
+      stage06: {
+        tempo: 130, wave: "square", drums: "drive",
+        melody: seq("D5 _ F5 A5 G5 F5 E5 D5  C5 _ E5 G5 F5 _ D5 _  Bb4 _ D5 F5 A5 G5 F5 E5  F5 G5 A5 G5 E5 _ A4 _"),
+        harm:   seq("A4 _ D5 F5 E5 D5 C5 A4  G4 _ C5 E5 D5 _ A4 _  F4 _ Bb4 D5 F5 E5 D5 C5  D5 E5 F5 E5 Db5 _ _ _"),
+        bass:   seq("D3 A3 D3 A3 Bb2 F3 Bb2 F3  C3 G3 C3 G3 D3 A3 D3 A3  Bb2 F3 Bb2 F3 C3 G3 C3 G3  D3 A3 A2 E3 A2 Db3 E3 A3"),
       },
+      // ST7: 南国ジャングル海岸（高橋名人の冒険島風トロピカル）
+      stage07: {
+        tempo: 136, wave: "square", drums: "funk",
+        melody: seq("G5 E5 C5 E5 G5 _ A5 G5  F5 D5 B4 D5 F5 _ G5 F5  E5 C5 G4 C5 E5 G5 A5 G5  F5 E5 D5 C5 D5 _ G4 _"),
+        harm:   seq("E5 C5 G4 C5 E5 _ F5 E5  D5 B4 G4 B4 D5 _ E5 D5  C5 G4 E4 G4 C5 E5 F5 E5  D5 C5 B4 G4 B4 _ _ _"),
+        bass:   seq("C3 G3 E3 G3 C3 G3 C3 G3  G2 D3 B2 D3 G2 D3 G2 B2  C3 G3 E3 G3 A2 E3 A2 E3  F3 C3 G3 D3 G2 B2 D3 G3"),
+      },
+      // ST8: 氷の地下貯水洞窟（キラキラ高音クリスタル・アイス）
+      stage08: {
+        tempo: 140, wave: "triangle", drums: "light",
+        melody: seq("E5 B5 G5 B5 E5 B5 A5 G5  Gb5 A5 D6 A5 Gb5 A5 G5 Gb5  E5 G5 C6 G5 D5 Gb5 B5 Gb5  E5 Gb5 G5 A5 B5 _ _ _"),
+        harm:   seq("B4 E5 _ G5 B4 E5 _ E5  D5 Gb5 _ A5 D5 Gb5 _ D5  C5 E5 _ G5 B4 D5 _ Gb5  C5 D5 E5 Gb5 G5 _ _ _"),
+        bass:   seq("E3 B2 E3 B2 E3 B2 G3 E3  D3 A2 D3 A2 D3 A2 Gb3 D3  C3 G2 C3 G2 B2 Gb3 B2 Gb3  C3 G2 D3 A2 E3 B2 E3 B2"),
+      },
+      // ST9: 氷結地下神殿の強襲（悪魔城ドラキュラ風バロック短調）
+      stage09: {
+        tempo: 120, wave: "square", drums: "drive",
+        melody: seq("D5 F5 A5 D6 Db6 A5 G5 F5  E5 G5 Bb5 A5 G5 F5 E5 D5  C5 E5 G5 C6 B5 G5 F5 E5  D5 E5 F5 A5 G5 F5 E5 _"),
+        harm:   seq("A4 D5 F5 A5 A5 F5 E5 D5  Bb4 E5 G5 F5 E5 D5 Db5 A4  G4 C5 E5 G5 G5 E5 D5 C5  A4 Db5 D5 F5 E5 D5 Db5 _"),
+        bass:   seq("D3 D3 A2 D3 Db3 Db3 A2 Db3  C3 C3 G2 C3 Bb2 Bb2 F2 Bb2  C3 C3 G2 C3 G2 G2 D3 G2  A2 A2 A2 A2 A2 Db3 E3 A3"),
+      },
+      // ST10: 灼熱マグマ工事区域（灼熱ヘヴィ8-bitハードリフ）
+      stage10: {
+        tempo: 118, wave: "square", drums: "heavy",
+        melody: seq("E4 E4 G4 A4 Bb4 A4 G4 E4  E4 E4 B4 A4 G4 _ E4 _  G4 G4 Bb4 C5 D5 C5 Bb4 G4  A4 _ Bb4 A4 G4 E4 D4 E4"),
+        harm:   seq("B4 _ E5 _ F5 E5 D5 B4  B4 _ G5 F5 E5 _ B4 _  D5 _ G5 _ A5 G5 F5 D5  E5 _ F5 E5 D5 B4 A4 B4"),
+        bass:   seq("E3 E3 E3 E3 Bb2 Bb2 A2 G2  E3 E3 E3 E3 G2 G2 A2 B2  G2 G2 G2 G2 Bb2 Bb2 C3 D3  A2 A2 Bb2 A2 G2 E3 D3 B2"),
+      },
+      // ST11: 鉄鎖の要塞回廊（ワイリー城風・高速緊迫チップチューン）
+      stage11: {
+        tempo: 112, wave: "square", drums: "heavy",
+        melody: seq("C5 _ Eb5 G5 F5 Eb5 D5 C5  D5 _ F5 Ab5 G5 F5 Eb5 D5  Eb5 _ G5 C6 Bb5 Ab5 G5 F5  G5 _ Ab5 G5 F5 Eb5 D5 _"),
+        harm:   seq("G4 _ C5 Eb5 D5 C5 B4 G4  B4 _ D5 F5 Eb5 D5 C5 B4  C5 _ Eb5 G5 G5 F5 Eb5 D5  D5 _ F5 Eb5 D5 C5 B4 _"),
+        bass:   seq("C3 C3 G2 C3 C3 C3 G2 C3  G2 G2 D3 G2 G2 G2 D3 G2  Ab2 Ab2 Eb3 Ab2 Bb2 Bb2 F3 Bb2  G2 G2 G2 G2 G2 B2 D3 G3"),
+      },
+      // ST12: 皇帝要塞・最終決戦（壮大ヒロイック8-bitファイナル）
+      stage12: {
+        tempo: 108, wave: "square", drums: "heavy",
+        melody: seq("A4 _ C5 E5 A5 _ G5 A5  B5 _ A5 G5 E5 _ D5 E5  F5 _ G5 A5 C6 B5 A5 G5  A5 _ B5 C6 D6 C6 B5 _"),
+        harm:   seq("E4 _ A4 C5 E5 _ D5 E5  G5 _ F5 E5 C5 _ B4 C5  C5 _ D5 F5 A5 G5 F5 E5  E5 _ G5 A5 B5 A5 Ab5 _"),
+        bass:   seq("A2 A2 E3 A2 A2 A2 E3 A2  G2 G2 D3 G2 C3 C3 G2 C3  F2 F2 C3 F2 G2 G2 D3 G2  A2 A2 G2 G2 F2 E3 Ab2 E3"),
+      },
+      // ボス曲（MP3再生失敗時のファミコン風フォールバック）
       boss1: {
-        tempo: 136, wave: "sawtooth", drums: true,
-        melody: [220, 262, 294, 330, 311, 294, 262, 247, 220, 330, 392, 440, 415, 392, 330, 294],
-        bass: [110, 110, 110, 131, 110, 110, 147, 131, 110, 110, 165, 165, 147, 131, 123, 110],
+        tempo: 126, wave: "square", drums: "heavy",
+        melody: seq("A4 C5 D5 E5 Eb5 D5 C5 B4  A4 E5 G5 A5 Ab5 G5 E5 D5"),
+        harm:   seq("E4 A4 B4 C5 B4 A4 G4 Ab4  E4 C5 E5 F5 E5 D5 C5 B4"),
+        bass:   seq("A2 A2 A2 C3 A2 A2 D3 C3  A2 A2 E3 E3 D3 C3 B2 A2"),
       },
       boss2: {
-        tempo: 122, wave: "square", drums: true,
-        melody: [330, 330, 392, 440, 494, 440, 392, 330, 294, 330, 392, 523, 494, 440, 392, 330],
-        bass: [110, 110, 165, 110, 147, 147, 196, 147, 131, 131, 196, 131, 147, 165, 196, 165],
+        tempo: 118, wave: "square", drums: "heavy",
+        melody: seq("E5 E5 G5 A5 B5 A5 G5 E5  D5 E5 G5 C6 B5 A5 G5 E5"),
+        harm:   seq("B4 B4 D5 E5 G5 E5 D5 B4  A4 B4 D5 G5 G5 E5 D5 B4"),
+        bass:   seq("A2 A2 E3 A2 D3 D3 G3 D3  C3 C3 G3 C3 D3 E3 G3 E3"),
       },
       boss3: {
-        tempo: 116, wave: "sawtooth", drums: true,
-        melody: [294, 349, 440, 587, 554, 440, 349, 294, 330, 392, 494, 659, 587, 494, 392, 330],
-        bass: [147, 147, 147, 147, 139, 139, 139, 139, 131, 131, 131, 131, 123, 123, 123, 123],
+        tempo: 112, wave: "square", drums: "heavy",
+        melody: seq("D5 F5 A5 D6 Db6 A5 F5 D5  E5 G5 B5 E6 D6 B5 G5 E5"),
+        harm:   seq("A4 D5 F5 A5 A5 F5 D5 A4  B4 E5 G5 B5 B5 G5 E5 B4"),
+        bass:   seq("D3 D3 D3 D3 Db3 Db3 Db3 Db3  C3 C3 C3 C3 B2 B2 B2 B2"),
       },
+      // スター無敵BGM（王道ファミコン無敵テーマ）
       star: {
-        tempo: 112, wave: "square", drums: true,
-        melody: [523, 523, 523, 659, 523, 659, 784, 659, 587, 587, 587, 740, 587, 740, 880, 740],
-        bass: [262, 330, 392, 330, 262, 330, 392, 330, 294, 370, 440, 370, 294, 370, 440, 370],
+        tempo: 108, wave: "square", drums: "drive",
+        melody: seq("C5 C5 C5 E5 C5 E5 G5 E5  D5 D5 D5 Gb5 D5 Gb5 A5 Gb5"),
+        harm:   seq("G4 G4 G4 C5 G4 C5 E5 C5  A4 A4 A4 D5 A4 D5 Gb5 D5"),
+        bass:   seq("C3 E3 G3 E3 C3 E3 G3 E3  D3 Gb3 A3 Gb3 D3 Gb3 A3 Gb3"),
       },
     };
 
-    const tr = tracks[mode] || tracks.office;
+    const tr = tracks[mode] || tracks.stage01;
     this.bgmStep = 0;
     this.bgmTimer = window.setInterval(() => {
       if (this.muted || !this.ctx) return;
       const idx = this.bgmStep % tr.melody.length;
-      const m = tr.melody[idx], b = tr.bass[idx % tr.bass.length];
-      if (m > 0) this.playTone(m, m, (tr.tempo / 1000) * 0.72, tr.wave, 0.038);
-      if (b > 0) this.playTone(b, b, (tr.tempo / 1000) * 0.78, "triangle", 0.048);
-      if (tr.drums) {
-        if (idx % 4 === 0) this.playTone(95, 36, 0.07, "sine", 0.075);
-        else if (idx % 4 === 2) this.playNoise(0.055, 0.045, 2200);
-        else if (idx % 2 === 1) this.playNoise(0.025, 0.022, 5200);
+      const dur = (tr.tempo / 1000) * 0.72;
+      const m = tr.melody[idx];
+      const h = tr.harm ? tr.harm[idx % tr.harm.length] : 0;
+      const b = tr.bass[idx % tr.bass.length];
+
+      // ファミコン 2A03 風：矩形波CH1(リード) + 矩形波CH2(ハモリ) + 三角波CH3(ベース) + ノイズCH4(ドラム)
+      if (m > 0) this.playTone(m, m, dur, tr.wave, 0.036);
+      if (h > 0) this.playTone(h, h, dur * 0.85, "square", 0.018);
+      if (b > 0) this.playTone(b, b, (tr.tempo / 1000) * 0.8, "triangle", 0.052);
+
+      if (tr.drums === "heavy") {
+        if (idx % 4 === 0 || idx % 8 === 6) this.playTone(105, 36, 0.07, "sine", 0.085);
+        if (idx % 4 === 2) this.playNoise(0.06, 0.055, 2400);
+        else if (idx % 2 === 1) this.playNoise(0.024, 0.025, 5800);
+      } else if (tr.drums === "drive") {
+        if (idx % 4 === 0) this.playTone(98, 36, 0.065, "sine", 0.075);
+        else if (idx % 4 === 2) this.playNoise(0.055, 0.048, 2500);
+        else if (idx % 2 === 1) this.playNoise(0.022, 0.022, 5400);
+      } else if (tr.drums === "funk") {
+        if (idx % 4 === 0 || idx % 8 === 5) this.playTone(92, 38, 0.06, "sine", 0.07);
+        if (idx % 4 === 2) this.playNoise(0.048, 0.042, 2900);
+        else if (idx % 2 === 1) this.playNoise(0.02, 0.02, 6000);
+      } else if (tr.drums === "light") {
+        if (idx % 4 === 0) this.playTone(88, 42, 0.05, "sine", 0.045);
+        else if (idx % 4 === 2) this.playNoise(0.03, 0.025, 4200);
+      } else if (tr.drums) {
+        if (idx % 4 === 0) this.playTone(95, 36, 0.065, "sine", 0.07);
+        else if (idx % 4 === 2) this.playNoise(0.05, 0.042, 2200);
+        else if (idx % 2 === 1) this.playNoise(0.022, 0.02, 5200);
       }
       this.bgmStep++;
     }, tr.tempo);
@@ -259,6 +402,12 @@ class SoundManager {
   stopBgm(clearMode = true) {
     if (this.bgmTimer) { window.clearInterval(this.bgmTimer); this.bgmTimer = null; }
     for (const tr of this.bossTracks) {
+      if (tr.audio) {
+        tr.audio.pause();
+        if (clearMode) { try { tr.audio.currentTime = 0; } catch (_) {} }
+      }
+    }
+    for (const tr of Object.values(this.stageTracks)) {
       if (tr.audio) {
         tr.audio.pause();
         if (clearMode) { try { tr.audio.currentTime = 0; } catch (_) {} }
