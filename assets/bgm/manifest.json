@@ -1,5 +1,18 @@
 {
   "version": 1,
   "format": "famicom-lyria-3.5",
-  "files": []
+  "files": [
+    "stage01.mp3",
+    "stage02.mp3",
+    "stage03.mp3",
+    "stage04.mp3",
+    "stage05.mp3",
+    "stage06.mp3",
+    "stage07.mp3",
+    "stage08.mp3",
+    "stage09.mp3",
+    "stage10.mp3",
+    "stage11.mp3",
+    "stage12.mp3"
+  ]
 }

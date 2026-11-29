@@ -991,6 +991,8 @@
     if (touchSuper) touchSuper.classList.toggle("ready", state.superGauge >= 100);
     showOverlay(null); syncSettingsUI();
     window.soundManager.startBgm(state.stage.bgm);
+    const bgmTitle = window.soundManager.getStageTrackTitle ? window.soundManager.getStageTrackTitle(state.stage.bgm) : null;
+    if (bgmTitle) showToast(`🎵 BGM：${bgmTitle}`);
   }
 
   function startCampaign(stageNum = 1) { loadStage(stageNum, { resetCampaign: true }); }
