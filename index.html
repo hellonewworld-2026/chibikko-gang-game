@@ -14,7 +14,7 @@
     <!-- PC用ヘッダー -->
     <header class="game-header">
       <div class="title-group">
-        <span class="badge">v3.0 全12面</span>
+        <span class="badge">v4.0 全12面</span>
         <h1>ちびっこギャングをやっつけろ！</h1>
         <span id="render-mode-badge" class="mode-pill" title="3D素材の読み込み状態">✨ 3D</span>
       </div>
@@ -148,13 +148,22 @@
               </div>
             </div>
 
-            <!-- 右：ロゴ・難易度・ワールド＆全12ステージ選択 -->
+            <!-- 右：ロゴ・主人公選択・難易度・ワールド＆全12ステージ選択 -->
             <div class="title-text-col">
-              <p class="eyebrow">SALARYMAN HERO × 12 STAGES ADVENTURE</p>
+              <p class="eyebrow">2 HEROES × 12 STAGES ADVENTURE</p>
               <h2 class="deluxe-logo">
-                <span class="logo-sub">熱血サラリーマンが南国・天空・氷洞・要塞を駆け抜ける！</span>
+                <span class="logo-sub">オフィス・水道工事現場・南国・氷洞・要塞を駆け抜けろ！</span>
                 <span class="logo-main">ちびっこギャングをやっつけろ！</span>
               </h2>
+
+              <!-- 主人公セレクト（サラリーマン ⇄ 水道局女性エンジニア） -->
+              <div class="selector-row" style="margin-bottom: 6px;">
+                <span class="selector-label">主人公</span>
+                <div class="segmented" id="hero-selector">
+                  <button class="seg-btn hero-seg active" data-hero="salaryman" type="button">👔 ケンジ（光線/3WAY/レーザー）</button>
+                  <button class="seg-btn hero-seg water" data-hero="waterworks" type="button">👷‍♀️ ミナ（水圧砲/レンチ/大激流）</button>
+                </div>
+              </div>
 
               <div class="title-controls-grid">
                 <div class="selector-row">
@@ -174,7 +183,7 @@
                 </div>
               </div>
 
-              <!-- メインアクション（ボス直行ボタンなし・王道12ステージ攻略！） -->
+              <!-- メインアクション -->
               <div class="btn-row start-row">
                 <button id="btn-start-story" class="primary-btn hero-cta" type="button">▶ STAGE 1 から冒険開始</button>
                 <button id="btn-open-shop" class="gold-btn" type="button">🛒 ショップ</button>
@@ -183,9 +192,9 @@
 
               <!-- 4ワールド切替タブ ＋ 各ワールド3ステージ選択 -->
               <div class="world-tabs" id="world-tabs">
-                <button type="button" class="world-tab active" data-world="1">🌴 W1 南国</button>
-                <button type="button" class="world-tab" data-world="2">☁️ W2 天空</button>
-                <button type="button" class="world-tab" data-world="3">❄️ W3 氷洞</button>
+                <button type="button" class="world-tab active" data-world="1">🏢 W1 オフィス</button>
+                <button type="button" class="world-tab" data-world="2">🚧 W2 水道工事</button>
+                <button type="button" class="world-tab" data-world="3">🌴 W3 南国＆氷</button>
                 <button type="button" class="world-tab" data-world="4">🌋 W4 要塞</button>
               </div>
               <div id="stage-cards-row" class="stage-cards-row three-cols"></div>

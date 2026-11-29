@@ -997,6 +997,17 @@ body {
 .seg-btn.easy.active { background: rgba(56, 239, 125, 0.24); border-color: var(--accent-green); }
 .seg-btn.normal.active { background: rgba(255, 212, 71, 0.24); border-color: var(--accent-gold); }
 .seg-btn.hard.active { background: rgba(255, 62, 127, 0.28); border-color: var(--accent-pink); }
+.seg-btn.hero-seg.salary.active {
+  background: linear-gradient(135deg, rgba(40, 118, 255, 0.34), rgba(56, 232, 255, 0.28));
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 10px rgba(56, 232, 255, 0.32);
+}
+.seg-btn.hero-seg.water.active {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.4), rgba(250, 204, 21, 0.34));
+  border-color: #fde047;
+  color: #fffef0;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.42);
+}
 
 .btn-row {
   display: flex;

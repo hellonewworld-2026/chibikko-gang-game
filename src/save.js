@@ -1,74 +1,31 @@
 /**
- * セーブデータ・コインショップ・実績管理モジュール（v3.0 全12ステージ対応）
- * ハイスコア・全12ステージ別ベスト記録・隠しギャングメダル（全36枚）・ショップ強化・実績12種を保存します。
+ * セーブデータ・コインショップ・実績管理モジュール（v4.0 全12ステージ・2主人公対応）
  */
 (() => {
   "use strict";
 
-  const SAVE_KEY = "chibikko_gang_v3_save";
+  const SAVE_KEY = "chibikko_gang_v4_save";
   const TOTAL_STAGES = 12;
 
   const SHOP_ITEMS = [
-    {
-      id: "hp",
-      name: "防弾スーツ強化",
-      icon: "❤️",
-      desc: "最大HPを +1 アップ（最大+3）",
-      maxLevel: 3,
-      costs: [40, 80, 140],
-    },
-    {
-      id: "charge",
-      name: "高速チャージコア",
-      icon: "💥",
-      desc: "B長押しチャージ速度 & 威力アップ",
-      maxLevel: 3,
-      costs: [35, 75, 130],
-    },
-    {
-      id: "dash",
-      name: "革靴ブースター冷却",
-      icon: "⚡",
-      desc: "無敵ダッシュのクールタイムを短縮",
-      maxLevel: 3,
-      costs: [30, 65, 120],
-    },
-    {
-      id: "superGain",
-      name: "必殺コンデンサ",
-      icon: "🌟",
-      desc: "必殺ゲージ（ギャングバスター）の溜まりを強化",
-      maxLevel: 3,
-      costs: [45, 90, 150],
-    },
-    {
-      id: "magnet",
-      name: "コインマグネット",
-      icon: "🧲",
-      desc: "近くのコイン・フルーツを自動で吸い寄せる",
-      maxLevel: 3,
-      costs: [30, 60, 110],
-    },
-    {
-      id: "startWeapons",
-      name: "全武器スターターパック",
-      icon: "🔱",
-      desc: "最初から3WAY＆貫通レーザーを切替可能にする",
-      maxLevel: 1,
-      costs: [100],
-    },
+    { id: "hp", name: "防弾スーツ＆安全装備", icon: "❤️", desc: "最大HPを +1 アップ（最大+3）", maxLevel: 3, costs: [40, 80, 140] },
+    { id: "charge", name: "高速チャージコア", icon: "💥", desc: "B長押しチャージ速度 & 威力アップ", maxLevel: 3, costs: [35, 75, 130] },
+    { id: "dash", name: "ブースター冷却", icon: "⚡", desc: "無敵ダッシュのクールタイムを短縮", maxLevel: 3, costs: [30, 65, 120] },
+    { id: "superGain", name: "必殺コンデンサ", icon: "🌟", desc: "必殺ゲージの溜まりを強化", maxLevel: 3, costs: [45, 90, 150] },
+    { id: "magnet", name: "アイテムマグネット", icon: "🧲", desc: "近くのコイン・フルーツを自動で吸い寄せる", maxLevel: 3, costs: [30, 60, 110] },
+    { id: "startWeapons", name: "全武器スターターパック", icon: "🔱", desc: "最初から全3種の専用武器を切替可能にする", maxLevel: 1, costs: [100] },
   ];
 
   const ACHIEVEMENTS = [
     { id: "first_blood", icon: "🎯", title: "初勝利！", desc: "初めてちびっこギャングを撃破した" },
-    { id: "w1_clear", icon: "🌴", title: "南国ワールド制覇", desc: "WORLD 1（ST3 ストリート衣装）をクリアした" },
-    { id: "w2_clear", icon: "☁️", title: "天空＆屋上制覇", desc: "WORLD 2（ST6 黄金コート衣装）をクリアした" },
-    { id: "w3_clear", icon: "❄️", title: "氷の洞窟制覇", desc: "WORLD 3（ST9 黒スーツ強化）をクリアした" },
-    { id: "all_clear", icon: "👑", title: "伝説のサラリーマン", desc: "全12ステージ完全制覇＆皇帝撃破！" },
+    { id: "w1_clear", icon: "🏢", title: "オフィス街の救世主", desc: "W1 オフィス＆ネオン（ST3ボス）をクリアした" },
+    { id: "w2_clear", icon: "🚧", title: "水道インフラ防衛完了", desc: "W2 水道工事＆天空（ST6ボス）をクリアした" },
+    { id: "w3_clear", icon: "❄️", title: "南国＆氷洞制覇", desc: "W3 南国＆氷の地下水道（ST9ボス）をクリアした" },
+    { id: "all_clear", icon: "👑", title: "伝説のヒーロー", desc: "全12ステージ完全制覇＆皇帝撃破！" },
     { id: "bridge_drop", icon: "🌉", title: "マリオ級の大逆転", desc: "ST12の橋落としスイッチでボスを撃退した" },
-    { id: "skateboard", icon: "🛹", title: "冒険島スケボー名人", desc: "スケートボードに乗って疾走した" },
+    { id: "water_heroine", icon: "👷‍♀️", title: "水道局の守護神", desc: "水道局員ミナでステージをクリアした" },
     { id: "combo_10", icon: "⚡", title: "コンボマスター", desc: "10コンボ以上を達成した" },
-    { id: "super_blast", icon: "🌟", title: "ギャングバスター！", desc: "必殺技「ギャングバスター」を発動した" },
+    { id: "super_blast", icon: "🌟", title: "必殺技フィニッシュ！", desc: "必殺技を発動した" },
     { id: "hip_drop", icon: "☄️", title: "流星ヒップドロップ", desc: "空中ヒップドロップで敵を撃破した" },
     { id: "medal_6", icon: "🏅", title: "トレジャーハンター", desc: "隠しギャングメダルを6枚以上集めた" },
     { id: "shop_buyer", icon: "🛒", title: "武装強化完了", desc: "コインショップで強化アイテムを購入した" },
@@ -86,7 +43,7 @@
 
   function createDefaultData() {
     return {
-      version: 3,
+      version: 4,
       highScore: 0,
       walletCoins: 0,
       totalCoinsEarned: 0,
@@ -94,20 +51,14 @@
       totalBossesDefeated: 0,
       maxCombo: 0,
       stages: makeEmptyStages(),
-      upgrades: {
-        hp: 0,
-        charge: 0,
-        dash: 0,
-        superGain: 0,
-        magnet: 0,
-        startWeapons: 0,
-      },
+      upgrades: { hp: 0, charge: 0, dash: 0, superGain: 0, magnet: 0, startWeapons: 0 },
       achievements: {},
       settings: {
         difficulty: "normal",
         controlMode: "dual",
         leftHanded: false,
         muted: false,
+        heroId: "salaryman", // "salaryman" | "waterworks"
       },
     };
   }
@@ -117,26 +68,16 @@
   function load() {
     const def = createDefaultData();
     try {
-      const raw = window.localStorage.getItem(SAVE_KEY) || window.localStorage.getItem("chibikko_gang_v2_save");
-      if (!raw) {
-        data = def;
-        return data;
-      }
+      const raw = window.localStorage.getItem(SAVE_KEY) || window.localStorage.getItem("chibikko_gang_v3_save");
+      if (!raw) { data = def; return data; }
       const parsed = JSON.parse(raw);
       const stages = makeEmptyStages();
       for (let i = 1; i <= TOTAL_STAGES; i++) {
-        if (parsed.stages && parsed.stages[i]) {
-          stages[i] = { ...stages[i], ...parsed.stages[i] };
-        }
-        if (!Array.isArray(stages[i].medals) || stages[i].medals.length !== 3) {
-          stages[i].medals = [false, false, false];
-        }
+        if (parsed.stages && parsed.stages[i]) stages[i] = { ...stages[i], ...parsed.stages[i] };
+        if (!Array.isArray(stages[i].medals) || stages[i].medals.length !== 3) stages[i].medals = [false, false, false];
       }
       data = {
-        ...def,
-        ...parsed,
-        version: 3,
-        stages,
+        ...def, ...parsed, version: 4, stages,
         upgrades: { ...def.upgrades, ...(parsed.upgrades || {}) },
         achievements: { ...(parsed.achievements || {}) },
         settings: { ...def.settings, ...(parsed.settings || {}) },
@@ -148,14 +89,10 @@
   }
 
   function save() {
-    try {
-      window.localStorage.setItem(SAVE_KEY, JSON.stringify(data));
-    } catch (_) {}
+    try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (_) {}
   }
 
-  function getData() {
-    return data;
-  }
+  function getData() { return data; }
 
   function addWalletCoins(amount) {
     if (amount <= 0) return;
@@ -165,23 +102,15 @@
   }
 
   function recordScore(score) {
-    if (score > data.highScore) {
-      data.highScore = score;
-      save();
-    }
+    if (score > data.highScore) { data.highScore = score; save(); }
   }
 
   function recordCombo(combo) {
-    if (combo > data.maxCombo) {
-      data.maxCombo = combo;
-      save();
-    }
+    if (combo > data.maxCombo) { data.maxCombo = combo; save(); }
     if (combo >= 10) unlockAchievement("combo_10");
   }
 
-  function recordEnemyDefeat() {
-    data.totalEnemiesDefeated++;
-  }
+  function recordEnemyDefeat() { data.totalEnemiesDefeated++; }
 
   function recordBossDefeat() {
     data.totalBossesDefeated++;
@@ -202,14 +131,12 @@
   function getTotalMedals() {
     let count = 0;
     for (let n = 1; n <= TOTAL_STAGES; n++) {
-      data.stages[n].medals.forEach((m) => {
-        if (m) count++;
-      });
+      data.stages[n].medals.forEach((m) => { if (m) count++; });
     }
     return count;
   }
 
-  function recordStageClear(stageNum, score, clearTime, rank) {
+  function recordStageClear(stageNum, score, clearTime, rank, heroId = "salaryman") {
     const st = data.stages[stageNum];
     if (!st) return;
     st.cleared = true;
@@ -222,19 +149,17 @@
     if (stageNum === 6) unlockAchievement("w2_clear");
     if (stageNum === 9) unlockAchievement("w3_clear");
     if (stageNum === 12) unlockAchievement("all_clear");
+    if (heroId === "waterworks") unlockAchievement("water_heroine");
     save();
   }
 
-  function getUpgradeLevel(id) {
-    return data.upgrades[id] || 0;
-  }
+  function getUpgradeLevel(id) { return data.upgrades[id] || 0; }
 
   function getUpgradeCost(id) {
     const item = SHOP_ITEMS.find((it) => it.id === id);
     if (!item) return null;
     const lv = getUpgradeLevel(id);
-    if (lv >= item.maxLevel) return null;
-    return item.costs[lv];
+    return lv >= item.maxLevel ? null : item.costs[lv];
   }
 
   function buyUpgrade(id) {
@@ -248,10 +173,7 @@
   }
 
   const achievementListeners = [];
-
-  function onAchievementUnlock(fn) {
-    achievementListeners.push(fn);
-  }
+  function onAchievementUnlock(fn) { achievementListeners.push(fn); }
 
   function unlockAchievement(id) {
     if (data.achievements[id]) return false;
@@ -259,11 +181,7 @@
     if (!info) return false;
     data.achievements[id] = true;
     save();
-    achievementListeners.forEach((fn) => {
-      try {
-        fn(info);
-      } catch (_) {}
-    });
+    achievementListeners.forEach((fn) => { try { fn(info); } catch (_) {} });
     return true;
   }
 
@@ -275,25 +193,9 @@
   load();
 
   window.SAVE_MANAGER = {
-    TOTAL_STAGES,
-    SHOP_ITEMS,
-    ACHIEVEMENTS,
-    load,
-    save,
-    getData,
-    addWalletCoins,
-    recordScore,
-    recordCombo,
-    recordEnemyDefeat,
-    recordBossDefeat,
-    collectMedal,
-    getTotalMedals,
-    recordStageClear,
-    getUpgradeLevel,
-    getUpgradeCost,
-    buyUpgrade,
-    unlockAchievement,
-    onAchievementUnlock,
-    updateSettings,
+    TOTAL_STAGES, SHOP_ITEMS, ACHIEVEMENTS, load, save, getData,
+    addWalletCoins, recordScore, recordCombo, recordEnemyDefeat, recordBossDefeat,
+    collectMedal, getTotalMedals, recordStageClear, getUpgradeLevel, getUpgradeCost,
+    buyUpgrade, unlockAchievement, onAchievementUnlock, updateSettings,
   };
 })();
