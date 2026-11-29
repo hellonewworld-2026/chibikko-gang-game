@@ -1,6 +1,19 @@
 {
-  "version": 2,
-  "generator": "Blender 4.2 Cycles Full 3D Asset Pack (Google Colab)",
-  "category": "PACK3_ONLY",
-  "samples": 40
+  "version": 4,
+  "generator": "Blender 4.2 Cycles Realistic PBR Pack v4 (Google Colab)",
+  "category": "REALISTIC_PBR_V4",
+  "samples": 64,
+  "files": [
+    "bg_office_far.png",
+    "bg_waterworks_far.png",
+    "bg_jungle_far.png",
+    "bg_ice_far.png",
+    "item_fruit_apple.png",
+    "item_fruit_banana.png",
+    "prop_cone.png",
+    "item_medal.png",
+    "item_weapon_spread.png",
+    "item_weapon_laser.png",
+    "ground_tile.png"
+  ]
 }
